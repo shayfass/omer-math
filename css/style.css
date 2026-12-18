@@ -511,3 +511,11 @@ input.text:focus { outline: none; border-color: var(--purple); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* equations inside Hebrew sentences */
+.math-inline { direction: ltr; unicode-bidi: isolate; display: inline-block; font-family: var(--num-font); font-weight: 700; white-space: nowrap; }
+/* no Hebrew voice on this device: hide read-aloud buttons instead of leaving silent ones */
+.no-voice .say-btn, .no-voice .say-only { display: none !important; }
+.voice-note { background: #fff8e1; border: 2px dashed #f6dd94; border-radius: 18px; padding: 10px 14px; margin: 0 0 14px; font-size: 16px; }
+.voice-note summary { cursor: pointer; font-weight: 700; }
+.voice-note ul { margin: 8px 0 0; padding-inline-start: 20px; line-height: 1.6; }

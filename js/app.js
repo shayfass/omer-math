@@ -68,6 +68,11 @@ Screens.home = root => {
   else msg = pick([`${greet}! מה בא לך היום? 😊`, 'ידעת? מוח שמתאמן נהיה חזק יותר — כמו שריר! 💪', 'היום נגלה דרך חדשה לפתור? 🔍', 'כל טעות היא צעד בדרך להצלחה 🌈']);
   const m = mascot(msg);
   root.append(m.el);
+  // If the device has no Hebrew voice, explain how to add one (instead of silent or garbled speech)
+  const noteSlot = h('div'); m.el.after(noteSlot);
+  const showNote = () => { noteSlot.innerHTML = ''; if (st.settings.tts && Speech.supported && Speech.loaded() && !Speech.hasHebrew()) noteSlot.append(voiceHelp(false)); };
+  showNote(); document.addEventListener('voices-ready', showNote);
+  App.cleanup = () => document.removeEventListener('voices-ready', showNote);
   setTimeout(() => Speech.say(msg), 300);
 
   const card = (scr, emoji, title, sub, cls, badge) => h('button', { class: 'card ' + cls, onclick: () => { Sound.click(); App.go(scr); } },

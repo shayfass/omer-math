@@ -45,18 +45,18 @@ function choicesFor(ans, n = 3, min = 0, max = Infinity) {
 }
 
 /* ===== Hebrew number words (counting form) ===== */
-const ONES = ['אפס', 'אחת', 'שתיים', 'שלוש', 'ארבע', 'חמש', 'שש', 'שבע', 'שמונה', 'תשע'];
-const TEENS = ['עשר', 'אחת עשרה', 'שתים עשרה', 'שלוש עשרה', 'ארבע עשרה', 'חמש עשרה', 'שש עשרה', 'שבע עשרה', 'שמונה עשרה', 'תשע עשרה'];
-const TENS = ['', 'עשר', 'עשרים', 'שלושים', 'ארבעים', 'חמישים', 'שישים', 'שבעים', 'שמונים', 'תשעים'];
+const ONES = ['אֶפֶס', 'אַחַת', 'שְׁתַּיִם', 'שָׁלוֹשׁ', 'אַרְבַּע', 'חָמֵשׁ', 'שֵׁשׁ', 'שֶׁבַע', 'שְׁמוֹנֶה', 'תֵּשַׁע'];
+const TEENS = ['עֶשֶׂר', 'אַחַת עֶשְׂרֵה', 'שְׁתֵּים עֶשְׂרֵה', 'שְׁלוֹשׁ עֶשְׂרֵה', 'אַרְבַּע עֶשְׂרֵה', 'חֲמֵשׁ עֶשְׂרֵה', 'שֵׁשׁ עֶשְׂרֵה', 'שְׁבַע עֶשְׂרֵה', 'שְׁמוֹנֶה עֶשְׂרֵה', 'תְּשַׁע עֶשְׂרֵה'];
+const TENS = ['', 'עֶשֶׂר', 'עֶשְׂרִים', 'שְׁלוֹשִׁים', 'אַרְבָּעִים', 'חֲמִשִּׁים', 'שִׁשִּׁים', 'שִׁבְעִים', 'שְׁמוֹנִים', 'תִּשְׁעִים'];
 function numWords(n) {
   if (n < 0) return 'מינוס ' + numWords(-n);
   if (n < 10) return ONES[n];
   if (n < 20) return TEENS[n - 10];
-  if (n < 100) { const t = Math.floor(n / 10), o = n % 10; return o ? `${TENS[t]} ו${ONES[o]}` : TENS[t]; }
-  if (n === 100) return 'מאה';
+  if (n < 100) { const t = Math.floor(n / 10), o = n % 10; return o ? `${TENS[t]} וְ${ONES[o]}` : TENS[t]; }
+  if (n === 100) return 'מֵאָה';
   return String(n);
 }
-const opWord = op => (op === '-' ? 'פחות' : 'ועוד');
+const opWord = op => (op === '-' ? 'פָּחוֹת' : 'וְעוֹד');
 const exprWords = (a, op, b) => `${numWords(a)} ${opWord(op)} ${numWords(b)}`;
 
 /* ===== Storage ===== */
@@ -64,7 +64,7 @@ const Store = (() => {
   const KEY = 'numi-math-v1';
   const def = () => ({
     name: '', avatar: '🦄', totalStars: 0, stickers: [], facts: {}, nums: {},
-    settings: { max: 20, ops: ['+', '-'], focus: [], tts: true, sound: true },
+    settings: { max: 20, ops: ['+', '-'], focus: [], tts: true, sound: true, rate: 0.85 },
     streak: { last: '', count: 0 }, lessons: {}, stories: [], ways: {}, drawings: [],
     solved: 0, correct: 0, days: {}, methods: {}
   });
@@ -150,34 +150,74 @@ const Sound = (() => {
 
 /* ===== Speech (Hebrew text to speech when the device has a Hebrew voice) ===== */
 const Speech = (() => {
-  let voice = null;
   const ok = 'speechSynthesis' in window;
+  let voice = null, loaded = false, timer = null;
+  // Prefer the clearest Hebrew voices that ship with common devices
+  const score = v => (/natural|online|neural|premium|enhanced/i.test(v.name) ? 8 : 0) + (/carmit/i.test(v.name) ? 5 : 0) + (/google/i.test(v.name) ? 4 : 0) + (/hila|asaf|avri/i.test(v.name) ? 3 : 0) + (v.localService ? 1 : 0);
   function pickVoice() {
     if (!ok) return;
     const vs = speechSynthesis.getVoices();
-    voice = vs.find(v => /^he|^iw/i.test(v.lang)) || null;
+    if (vs.length) loaded = true;
+    const he = vs.filter(v => /^(he|iw)/i.test(v.lang || ''));
+    voice = he.sort((a, b) => score(b) - score(a))[0] || null;
+    document.documentElement.classList.toggle('no-voice', loaded && !voice);
+    document.dispatchEvent(new Event('voices-ready'));
   }
-  if (ok) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+  if (ok) { pickVoice(); speechSynthesis.addEventListener ? speechSynthesis.addEventListener('voiceschanged', pickVoice) : (speechSynthesis.onvoiceschanged = pickVoice); setTimeout(pickVoice, 1200); }
   function clean(text) {
-    return String(text)
-      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '')
-      .replace(/(\d+)\s*\+\s*(\d+)/g, (m, a, b) => `${numWords(+a)} ועוד ${numWords(+b)}`)
-      .replace(/(\d+)\s*[−-]\s*(\d+)/g, (m, a, b) => `${numWords(+a)} פחות ${numWords(+b)}`)
-      .replace(/=/g, ' שווה ').replace(/\?/g, '?')
-      .replace(/\b(\d{1,3})\b/g, (m, n) => numWords(+n));
+    const out = String(text)
+      .replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{21FF}\u{2300}-\u{23FF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}\u{20E3}]/gu, '')
+      .replace(/_{2,}/g, ' משהו ')
+      .replace(/(\d+)\s*\+\s*(\d+)/g, (m, a, b) => `${numWords(+a)} וְעוֹד ${numWords(+b)}`)
+      .replace(/(\d+)\s*[−-]\s*(\d+)/g, (m, a, b) => `${numWords(+a)} פָּחוֹת ${numWords(+b)}`)
+      .replace(/(\d+)\s*×\s*(\d+)/g, (m, a, b) => `${numWords(+a)} כפול ${numWords(+b)}`)
+      .replace(/\s*=\s*\?/g, ' שָׁוֶה?').replace(/=/g, ' שָׁוֶה ')
+      .replace(/(^|[\s"(])([בהולמכש])-(?=\d)/g, '$1$2')   // "ל-10" -> "ל10" -> "לעשר"
+      .replace(/(\d{1,3})/g, (m, n) => numWords(+n))
+      .replace(/\s*\+\s*/g, ' וְעוֹד ').replace(/\s+[−]\s+/g, ' פָּחוֹת ')
+      .replace(/[—–]/g, ', ').replace(/[״"]/g, '').replace(/\s+/g, ' ').trim();
+    return typeof pronounce === 'function' ? pronounce(out) : out;
+  }
+  // Short sentences are read more reliably (Chrome cuts long utterances)
+  function chunks(text) {
+    const parts = text.split(/(?<=[.!?…:])\s+/).filter(Boolean);
+    const out = [];
+    for (const p of parts) {
+      if (p.length <= 160) { out.push(p); continue; }
+      let cur = '';
+      for (const w of p.split(/(?<=,)\s+|\s+/)) { if ((cur + ' ' + w).length > 140) { out.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; }
+      if (cur) out.push(cur);
+    }
+    return out;
   }
   function say(text) {
-    if (!ok || !Store.get().settings.tts) return;
+    const st = Store.get().settings;
+    if (!ok || !st.tts || !voice) return; // never read Hebrew with a non-Hebrew voice (sounds like gibberish)
     try {
+      clearTimeout(timer);
       speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(clean(text));
-      u.lang = 'he-IL'; if (voice) u.voice = voice;
-      u.rate = 0.92; u.pitch = 1.15;
-      speechSynthesis.speak(u);
+      const parts = chunks(clean(text));
+      timer = setTimeout(() => {
+        for (const p of parts) {
+          const u = new SpeechSynthesisUtterance(p);
+          u.voice = voice; u.lang = voice.lang;
+          u.rate = st.rate || 0.85; u.pitch = 1.05;
+          speechSynthesis.speak(u);
+        }
+      }, 120);
     } catch (e) { /* ignore */ }
   }
-  return { say, stop() { if (ok) try { speechSynthesis.cancel(); } catch (e) { } }, hasHebrew: () => !!voice, supported: ok };
+  return {
+    say, clean,
+    stop() { clearTimeout(timer); if (ok) try { speechSynthesis.cancel(); } catch (e) { } },
+    hasHebrew: () => !!voice, loaded: () => loaded, voiceName: () => (voice ? voice.name : ''), supported: ok
+  };
 })();
+
+/* Text that mixes Hebrew with equations: keep each equation left-to-right so "8 + 3 = 11" never shows reversed */
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const MATH_RE = /(?:\d+|\?|_{2,})(?:\s*[+\-−=×]\s*(?:\d+|\?|_{2,}))+/g;
+function richText(t) { return esc(t).replace(MATH_RE, m => `<bdi dir="ltr" class="math-inline">${m}</bdi>`); }
 
 /* ===== Visual effects ===== */
 const FX = {
@@ -227,13 +267,14 @@ function owlSVG(size = 110) {
 function mascot(text, size = 96) {
   const owlBox = h('div', { html: owlSVG(size) });
   const textEl = h('span');
-  const sayBtn = h('button', { class: 'say-btn', title: 'הקריאי לי', onclick: () => Speech.say(textEl.textContent) }, '🔊');
+  let plain = '';
+  const sayBtn = h('button', { class: 'say-btn', title: 'הקריאי לי', onclick: () => Speech.say(plain) }, '🔊');
   const bubble = h('div', { class: 'bubble' }, sayBtn, textEl);
   const el = h('div', { class: 'mascot' }, owlBox, bubble);
   const api = {
     el,
     say(t, speak = true) {
-      textEl.textContent = t;
+      plain = t; textEl.innerHTML = richText(t);
       bubble.classList.remove('pop'); void bubble.offsetWidth; bubble.classList.add('pop');
       if (speak) Speech.say(t);
     },
@@ -259,4 +300,16 @@ function topbar(title, opts = {}) {
     back ? h('button', { class: 'icon-btn', title: 'חזרה', onclick: () => { Sound.click(); App.go(back); } }, back === 'home' ? '🏠' : '➡️') : h('span', { style: { width: '54px' } }),
     h('h1', {}, title),
     h('div', { class: 'chip-stars' }, '⭐', h('span', { class: 'star-count' }, Store.get().totalStars)));
+}
+
+/* Help for parents when the device has no Hebrew voice */
+function voiceHelp(open) {
+  return h('details', { class: 'voice-note', open: open || null },
+    h('summary', {}, '🔇 במכשיר הזה אין קול בעברית, ולכן נומי לא מקריאה. איך מתקינים? (להורים)'),
+    h('ul', {},
+      h('li', {}, 'אייפד / אייפון: הגדרות ← נגישות ← תוכן מוקרא ← קולות ← עברית ← להוריד את "כרמית".'),
+      h('li', {}, 'אנדרואיד: הגדרות ← נגישות (או ניהול כללי) ← פלט המרת טקסט לדיבור ← מנוע Google ← התקנת נתוני קול ← עברית.'),
+      h('li', {}, 'מחשב Windows: הגדרות ← זמן ושפה ← דיבור ← הוספת קולות ← עברית. אחרי ההתקנה צריך לסגור ולפתוח מחדש את הדפדפן.'),
+      h('li', {}, 'מק: הגדרות מערכת ← נגישות ← תוכן מוקרא ← קול המערכת ← ניהול קולות ← עברית (כרמית).'),
+      h('li', {}, 'אחרי ההתקנה צריך לרענן את הדף. בפינת ההורים אפשר לבדוק את הקול ולשנות את מהירות ההקראה.')));
 }

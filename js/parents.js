@@ -77,7 +77,7 @@ Screens.parents = root => {
     if (!resetArmed) { resetArmed = true; resetBtn.textContent = 'בטוחים? לחצו שוב לאיפוס'; setTimeout(() => { resetArmed = false; resetBtn.textContent = '🗑️ איפוס כל ההתקדמות'; }, 4000); return; }
     Store.reset(); App.go('home');
   };
-  const voiceNote = !Speech.supported ? 'הדפדפן לא תומך בהקראה.' : Speech.hasHebrew() ? '✓ נמצא קול בעברית במכשיר.' : 'לא נמצא קול עברי במכשיר — אפשר להוסיף קול "עברית" בהגדרות ההקראה של המכשיר (Text-to-Speech).';
+  const voiceNote = !Speech.supported ? 'הדפדפן לא תומך בהקראה.' : Speech.hasHebrew() ? `✓ קול בעברית: ${Speech.voiceName()}` : 'לא נמצא קול עברי במכשיר (ראו הוראות למטה).';
 
   root.append(h('div', { class: 'panel' }, h('h2', {}, '⚙️ הגדרות'),
     h('div', { class: 'row' }, h('label', {}, 'שם הילדה'), nameIn),
@@ -88,6 +88,9 @@ Screens.parents = root => {
       h('p', { class: 'muted', style: { margin: 0 } }, 'סמנו מספרים — הם יופיעו יותר באימון ובמצב "המספרים המאתגרים שלי". האפליקציה גם מזהה בעצמה תרגילים שהיו קשים.'),
       focus),
     h('div', { class: 'row' }, h('label', {}, '🔊 הקראה בקול'), toggle(set.tts, v => set.tts = v), h('span', { class: 'muted', style: { fontSize: '15px' } }, voiceNote)),
+    h('div', { class: 'row' }, h('label', {}, '🐢 מהירות הקראה'), seg([[0.7, 'איטי'], [0.85, 'רגיל'], [1, 'מהיר']], set.rate || 0.85, v => set.rate = v),
+      h('button', { class: 'btn small white say-only', onclick: () => Speech.say('שלום! אני נומי. שמונה ועוד שלוש שווה אחת עשרה.') }, '▶️ בדיקת קול')),
+    Speech.supported && !Speech.hasHebrew() ? voiceHelp(true) : null,
     h('div', { class: 'row' }, h('label', {}, '🎵 צלילים'), toggle(set.sound, v => set.sound = v)),
     h('div', { class: 'row' }, resetBtn)));
 

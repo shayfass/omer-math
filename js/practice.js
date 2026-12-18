@@ -108,7 +108,7 @@ Screens.practice = (root, mode) => {
     const box = h('span', { class: 'answer-box' }, '?');
     const prob = h('div', { class: 'problem' }, h('span', {}, a), h('span', { class: 'op' }, opSym(op)), h('span', {}, b), h('span', { class: 'eq' }, '='), box);
     card.append(h('div', { style: { textAlign: 'left' } },
-      h('button', { class: 'btn white small', onclick: () => Speech.say(exprWords(a, op, b) + ' שווה?') }, '🔊 הקריאי')), prob);
+      h('button', { class: 'btn white small say-only', onclick: () => Speech.say(exprWords(a, op, b) + ' שווה?') }, '🔊 הקריאי')), prob);
     Speech.say(exprWords(a, op, b) + ' שווה?');
 
     const setTyped = v => { typed = v; box.textContent = typed || '?'; box.className = 'answer-box'; };
@@ -126,7 +126,7 @@ Screens.practice = (root, mode) => {
     const chips = h('div', { class: 'method-chips' });
     const stage = h('div', { class: 'method-stage' });
     const explain = h('div', { class: 'explain' });
-    const ui = { explain(t) { explain.textContent = t; Speech.say(t); } };
+    const ui = { explain(t) { explain.innerHTML = richText(t); Speech.say(t); } };
     let current = null;
     function open(key) {
       if (!done) usedHelp = true;

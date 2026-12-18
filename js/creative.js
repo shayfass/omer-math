@@ -167,7 +167,7 @@ Screens.story = root => {
     scene,
     h('h2', {}, '3. הסיפור שלי ✍️'), text,
     h('div', { class: 'btn-row' },
-      h('button', { class: 'btn white', onclick: () => Speech.say(text.value) }, '🔊 הקריאי'),
+      h('button', { class: 'btn white say-only', onclick: () => Speech.say(text.value) }, '🔊 הקריאי'),
       h('button', { class: 'btn yellow', onclick: () => { friend = pick(FRIENDS); edited = false; update(); } }, '🎲 סיפור אחר'),
       h('button', { class: 'btn green', onclick: solve }, '🧮 לפתור ולשמור')));
   const solveArea = h('div');

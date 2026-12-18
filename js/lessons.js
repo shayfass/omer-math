@@ -25,7 +25,7 @@ function makeLessonUI(root) {
       const opts = options || choicesFor(answer, 3, 0);
       return new Promise(res => {
         actions.innerHTML = '';
-        if (question) actions.append(h('div', { class: 'lesson-q' }, question));
+        if (question) actions.append(h('div', { class: 'lesson-q', html: richText(question) }));
         const row = h('div', { class: 'choices' });
         let tries = 0;
         for (const o of opts) {
