@@ -1,0 +1,94 @@
+'use strict';
+/* ===== App shell: router, welcome, home ===== */
+
+const App = {
+  cleanup: null,
+  go(screen, ...args) {
+    if (this.cleanup) { try { this.cleanup(); } catch (e) { } this.cleanup = null; }
+    Speech.stop();
+    const root = $('#app');
+    root.innerHTML = '';
+    window.scrollTo(0, 0);
+    const st = Store.get();
+    if (!st.name && screen !== 'welcome') screen = 'welcome';
+    (Screens[screen] || Screens.home)(root, ...args);
+    try { history.replaceState(null, '', '#' + screen); } catch (e) { }
+  },
+  refreshStars(bump) {
+    document.querySelectorAll('.star-count').forEach(e => {
+      e.textContent = Store.get().totalStars;
+      if (bump) { const c = e.parentElement; c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }
+    });
+  }
+};
+
+const AVATARS = ['🦄', '🐱', '🦊', '🐼', '🐰', '🦋', '🐬', '👸', '🧚‍♀️', '🐯'];
+
+Screens.welcome = root => {
+  const st = Store.get();
+  let avatar = st.avatar || AVATARS[0];
+  const m = mascot('שלום! אני נומי הינשופה 🦉 ואני אוהבת מספרים! ביחד נלמד חשבון בכיף — עם משחקים, קסמים והפתעות. איך קוראים לך?');
+  root.append(h('div', { style: { height: '20px' } }), m.el);
+  const input = h('input', { class: 'text', placeholder: 'השם שלי...', maxlength: 14, value: st.name });
+  const picker = h('div', { class: 'picker' });
+  AVATARS.forEach(a => picker.append(h('button', { class: 'pick' + (a === avatar ? ' sel' : ''), onclick: e => {
+    avatar = a; [...picker.children].forEach(c => c.classList.remove('sel')); e.currentTarget.classList.add('sel'); Sound.click();
+  } }, a)));
+  const go = () => {
+    const n = input.value.trim();
+    if (!n) { input.classList.add('shake'); setTimeout(() => input.classList.remove('shake'), 400); m.say('כתבי את השם שלך כאן למטה 👇'); return; }
+    st.name = n; st.avatar = avatar; Store.save();
+    Sound.win(); FX.confetti();
+    App.go('home');
+  };
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+  root.append(h('div', { class: 'panel center' },
+    h('h2', {}, 'השם שלי:'), input,
+    h('h2', { style: { marginTop: '18px' } }, 'בחרי חבר/ה שילווה אותך:'), picker,
+    h('div', { class: 'btn-row' }, h('button', { class: 'btn big green', onclick: go }, 'יוצאות לדרך! 🚀'))));
+  setTimeout(() => Speech.say('שלום! אני נומי הינשופה. איך קוראים לך?'), 400);
+};
+
+Screens.home = root => {
+  const st = Store.get();
+  Store.touch();
+  const eggs = Store.eggs();
+  root.append(h('div', { class: 'hello' },
+    h('span', { class: 'avatar' }, st.avatar),
+    h('div', { class: 'who' }, h('b', {}, `היי ${st.name}!`),
+      h('span', {}, st.streak.count > 1 ? h('span', { class: 'streak' }, `🔥 ${st.streak.count} ימים ברצף!`) : 'איזה כיף שבאת 💜')),
+    h('div', { class: 'chip-stars' }, '⭐', h('span', { class: 'star-count' }, st.totalStars))));
+
+  const hour = new Date().getHours();
+  const greet = hour < 12 ? 'בוקר טוב' : hour < 17 ? 'צהריים טובים' : 'ערב טוב';
+  const lessonsDone = Object.keys(st.lessons).length;
+  let msg;
+  if (eggs) msg = `${greet}! יש לך ${eggs === 1 ? 'ביצת הפתעה' : eggs + ' ביצי הפתעה'} באוסף המדבקות 🥚✨`;
+  else if (!lessonsDone) msg = `${greet} ${st.name}! מומלץ להתחיל בבית הספר שלי — שם אלמד אותך טריקים מגניבים 🎓`;
+  else msg = pick([`${greet}! מה בא לך היום? 😊`, 'ידעת? מוח שמתאמן נהיה חזק יותר — כמו שריר! 💪', 'היום נגלה דרך חדשה לפתור? 🔍', 'כל טעות היא צעד בדרך להצלחה 🌈']);
+  const m = mascot(msg);
+  root.append(m.el);
+  setTimeout(() => Speech.say(msg), 300);
+
+  const card = (scr, emoji, title, sub, cls, badge) => h('button', { class: 'card ' + cls, onclick: () => { Sound.click(); App.go(scr); } },
+    badge ? h('span', { class: 'badge new' }, badge) : null,
+    h('div', { class: 'emoji' }, emoji), h('div', { class: 'title' }, title), h('div', { class: 'sub' }, sub));
+  root.append(h('div', { class: 'grid' },
+    card('lessons', '🎓', 'בית הספר של נומי', `לומדים דרכים לפתור (${lessonsDone}/${LESSONS.length})`, 'c-green', !lessonsDone ? 'מתחילים כאן' : null),
+    card('practiceMenu', '🎯', 'אימון חכם', 'תרגילים עם עזרה ודרכים', 'c-purple'),
+    card('games', '🎮', 'משחקים', 'בלונים, צפרדע, זיכרון ועוד', 'c-blue'),
+    card('creative', '🎨', 'המעבדה היצירתית', 'ממציאים, מציירים, יוצרים', 'c-pink'),
+    card('stickers', '🏆', 'אוסף המדבקות', `${st.stickers.length}/${STICKERS.length} מדבקות`, 'c-yellow', eggs ? `🥚 ${eggs}` : null)));
+  root.append(h('button', { class: 'parent-link', onclick: () => App.go('parentGate') }, '👨‍👩‍👧 פינת ההורים'));
+};
+
+/* ===== Boot ===== */
+window.addEventListener('DOMContentLoaded', () => {
+  Store.get();
+  const start = (location.hash || '').slice(1);
+  const allowed = ['lessons', 'practiceMenu', 'games', 'creative', 'stickers', 'balloons', 'frog', 'memory', 'numiWrong', 'ways', 'story', 'draw'];
+  App.go(allowed.includes(start) ? start : 'home');
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js').catch(() => { });
+  }
+});

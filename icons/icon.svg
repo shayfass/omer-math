@@ -1,0 +1,17 @@
+<svg class="owl" viewBox="-10 -2 140 140" xmlns="http://www.w3.org/2000/svg" width="512" height="512" aria-hidden="true">
+  <rect x="-10" y="-2" width="140" height="140" rx="30" fill="#fff6e8"/><ellipse cx="60" cy="124" rx="34" ry="5" fill="rgba(45,34,80,.12)"/>
+  <g class="owl-body">
+    <path d="M24 34 L30 8 L46 22 Z" fill="#8e6cff"/><path d="M96 34 L90 8 L74 22 Z" fill="#8e6cff"/>
+    <path d="M20 52 Q20 16 60 16 Q100 16 100 52 L100 90 Q100 118 60 118 Q20 118 20 90 Z" fill="#8e6cff"/>
+    <ellipse cx="60" cy="88" rx="27" ry="25" fill="#e3d9ff"/>
+    <path d="M47 80 q4 4 8 0 M63 80 q4 4 8 0 M51 92 q4 4 8 0 M61 92 q4 4 8 0 M55 103 q4 4 8 0" stroke="#bba8ff" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <path d="M20 60 Q4 80 22 102 Z" fill="#7454e6" class="wing-l"/><path d="M100 60 Q116 80 98 102 Z" fill="#7454e6" class="wing-r"/>
+    <circle cx="42" cy="49" r="17" fill="#fff"/><circle cx="78" cy="49" r="17" fill="#fff"/>
+    <g class="owl-eyes"><circle cx="44" cy="51" r="8.5" fill="#2d2250"/><circle cx="80" cy="51" r="8.5" fill="#2d2250"/>
+    <circle cx="47" cy="47.5" r="3" fill="#fff"/><circle cx="83" cy="47.5" r="3" fill="#fff"/></g>
+    <path d="M53 63 L67 63 L60 74 Z" fill="#ffb02e"/>
+    <circle cx="29" cy="68" r="5.5" fill="#ff9ec7" opacity=".75"/><circle cx="91" cy="68" r="5.5" fill="#ff9ec7" opacity=".75"/>
+    <path d="M30 24 Q60 6 90 24" stroke="#ffc93c" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <circle cx="60" cy="13" r="5" fill="#ff6fa8"/>
+    <path d="M48 118 l-4 6 M52 118 l0 7 M56 118 l4 6 M64 118 l-4 6 M68 118 l0 7 M72 118 l4 6" stroke="#ffb02e" stroke-width="3" stroke-linecap="round"/>
+  </g></svg>
