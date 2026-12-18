@@ -98,6 +98,38 @@ Screens.parents = root => {
     h('div', { class: 'row' }, h('label', {}, '🎵 צלילים'), toggle(set.sound, v => set.sound = v)),
     h('div', { class: 'row' }, resetBtn)));
 
+  // recordings
+  const recPanel = h('div', { class: 'panel' }, h('h2', {}, '🎙️ הקלטות עידוד בקול שלכם'),
+    h('p', { class: 'muted' }, 'הקליטו משפטים קצרים כמו "כל הכבוד, אני גאה בך!". האפליקציה תשמיע אותם לפעמים כשהיא מצליחה. ההקלטות נשמרות רק במכשיר הזה.'));
+  const recList = h('div');
+  const recBtn = h('button', { class: 'btn pink' }, '⏺️ להקליט');
+  let rec = null, chunks = [];
+  recBtn.onclick = async () => {
+    if (rec) { rec.stop(); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      rec = new MediaRecorder(stream); chunks = [];
+      rec.ondataavailable = e => chunks.push(e.data);
+      rec.onstop = async () => {
+        stream.getTracks().forEach(tr => tr.stop());
+        await Cheer.add(new Blob(chunks, { type: rec.mimeType || 'audio/webm' }), `הקלטה ${Cheer.list().length + 1}`);
+        rec = null; recBtn.textContent = '⏺️ להקליט'; drawRecs();
+      };
+      rec.start(); recBtn.textContent = '⏹️ לעצור';
+      setTimeout(() => { if (rec && rec.state === 'recording') rec.stop(); }, 8000);
+    } catch (e) { FX.toast('אין גישה למיקרופון'); }
+  };
+  function drawRecs() {
+    recList.innerHTML = '';
+    Cheer.list().forEach(c => recList.append(h('div', { class: 'row' }, h('span', {}, '🎵 ' + c.label),
+      h('button', { class: 'btn small white', onclick: () => Cheer.play(c) }, '▶️'),
+      h('button', { class: 'btn small white', onclick: async () => { await Cheer.remove(c.id); drawRecs(); } }, '🗑️'))));
+    if (!Cheer.list().length) recList.append(h('p', { class: 'muted' }, 'עוד אין הקלטות.'));
+  }
+  if (Cheer.supported()) { recPanel.append(h('div', { class: 'btn-row' }, recBtn), recList); Cheer.load().then(drawRecs); }
+  else recPanel.append(h('p', { class: 'muted' }, 'הדפדפן הזה לא תומך בהקלטה.'));
+  root.append(recPanel);
+
   root.append(h('div', { class: 'panel' }, h('h2', {}, '💡 טיפים להורים'),
     h('ul', { class: 'tips' },
       h('li', {}, 'עדיף 10–15 דקות ביום מאשר שעה פעם בשבוע. רצף קטן ויומי בונה ביטחון.'),

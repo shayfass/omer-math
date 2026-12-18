@@ -67,7 +67,8 @@ const Store = (() => {
   const def = () => ({
     name: '', avatar: '🦄', totalStars: 0, stickers: [], facts: {}, nums: {},
     settings: { max: 20, level: 2, ops: ['+', '-'], focus: [], tts: true, sound: true, rate: 0.9 },
-    helper: { name: 'נומי', color: 'purple', gender: 'f' }, records: {},
+    helper: { name: 'נומי', color: 'purple', gender: 'f', acc: {} }, records: {},
+    spent: 0, owned: [], room: [], daily: {}, dailyDone: {}, adv: {}, certs: [], plays: {},
     streak: { last: '', count: 0 }, lessons: {}, stories: [], ways: {}, drawings: [],
     solved: 0, correct: 0, days: {}, methods: {}
   });
@@ -93,10 +94,12 @@ const Store = (() => {
       const y = new Date(); y.setDate(y.getDate() - 1);
       st.streak.count = st.streak.last === fmt(y) ? st.streak.count + 1 : 1;
       st.streak.last = t; save();
+      if (st.streak.count >= 7 && typeof Cert !== 'undefined') setTimeout(() => Cert.award('streak7'), 1500);
     }
   }
   function addStars(n, fromEl) {
     get().totalStars += n; save();
+    if (typeof Daily !== 'undefined') Daily.bump('stars', n);
     if (typeof App !== 'undefined') App.refreshStars(true);
     if (fromEl) FX.floatStar(fromEl);
   }
@@ -111,6 +114,8 @@ const Store = (() => {
       ok ? ns.c++ : ns.w++;
     }
     st.solved++; if (ok) st.correct++;
+    if (typeof Daily !== 'undefined') Daily.bump('solve');
+    if (typeof Cert !== 'undefined') { if (st.solved >= 100) Cert.award('solve100'); if (st.solved >= 500) Cert.award('solve500'); }
     const t = today(); st.days[t] = (st.days[t] || 0) + 1;
     save();
   }
@@ -262,8 +267,14 @@ const FX = {
 };
 
 /* ===== Mascot (Numi the owl, original drawing) ===== */
-function owlSVG(size = 110) {
-  return `<svg class="owl" viewBox="0 0 120 130" width="${size}" height="${Math.round(size * 130 / 120)}" aria-hidden="true">
+/* accessories the child bought for the helper, drawn on top of the owl */
+const ACC_POS = { hat: [60, 22, 40], face: [60, 63, 44], neck: [60, 92, 26], hand: [110, 104, 30] };
+function owlAccessories(acc) {
+  acc = acc || (Store.get().helper.acc || {});
+  return Object.entries(ACC_POS).map(([slot, [x, y, fs]]) => acc[slot] ? `<text x="${x}" y="${y}" font-size="${fs}" text-anchor="middle">${acc[slot]}</text>` : '').join('');
+}
+function owlSVG(size = 110, acc) {
+  return `<svg class="owl" style="overflow:visible" viewBox="0 0 120 130" width="${size}" height="${Math.round(size * 130 / 120)}" aria-hidden="true">
   <ellipse cx="60" cy="124" rx="34" ry="5" fill="rgba(45,34,80,.12)"/>
   <g class="owl-body">
     <path d="M24 34 L30 8 L46 22 Z" fill="var(--owl1)"/><path d="M96 34 L90 8 L74 22 Z" fill="var(--owl1)"/>
@@ -279,6 +290,7 @@ function owlSVG(size = 110) {
     <path d="M30 24 Q60 6 90 24" stroke="#ffc93c" stroke-width="5" fill="none" stroke-linecap="round"/>
     <circle cx="60" cy="13" r="5" fill="#ff6fa8"/>
     <path d="M48 118 l-4 6 M52 118 l0 7 M56 118 l4 6 M64 118 l-4 6 M68 118 l0 7 M72 118 l4 6" stroke="#ffb02e" stroke-width="3" stroke-linecap="round"/>
+    ${owlAccessories(acc)}
   </g></svg>`;
 }
 
@@ -320,7 +332,8 @@ const LEVELS = [
   { id: 3, icon: '🔥', name: 'מאתגר', desc: 'עד 100, עם המרה ופריטה', max: 100 },
   { id: 4, icon: '🚀', name: 'אלופה', desc: 'עד 100 + שלושה מספרים ומספר חסר', max: 100 }
 ];
-const level = () => Math.min(4, Math.max(1, Store.get().settings.level || 2));
+let LEVEL_OVERRIDE = null;
+const level = () => LEVEL_OVERRIDE || Math.min(4, Math.max(1, Store.get().settings.level || 2));
 const levelInfo = () => LEVELS[level() - 1];
 function setLevel(n) {
   const st = Store.get(); st.settings.level = n; st.settings.max = LEVELS[n - 1].max; Store.save();

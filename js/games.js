@@ -9,13 +9,14 @@ Screens.games = root => {
     badge ? h('span', { class: 'badge new' }, badge) : null,
     h('div', { class: 'emoji' }, emoji), h('div', { class: 'title' }, title), h('div', { class: 'sub' }, sub));
   g.append(
-    card('board', '🎲', 'מסלול המטמון', 'קובייה, תרגיל, ומתקדמים לאוצר', 'c-yellow', 'חדש'),
-    card('train', '🚂', 'רכבת המספרים', 'פלוס ומינוס ברצף', 'c-blue', 'חדש'),
-    card('shop', '🍭', 'חנות הממתקים', 'מחירים ועודף', 'c-pink', 'חדש'),
-    card('race', '⏱️', 'מרוץ 60 שניות', 'לשבור את השיא שלך', 'c-orange', 'חדש'),
-    card('balance', '⚖️', 'המאזניים', 'איזה צד גדול יותר?', 'c-purple', 'חדש'),
-    card('sign', '❓', 'הסימן החסר', 'פלוס או מינוס?', 'c-green', 'חדש'),
-    card('hiding', '🔍', 'מי מתחבא?', 'מוצאים את המספר החסר', 'c-blue', 'חדש'),
+    card('duel', '👨‍👧', 'משחק לשניים', 'מרוץ מול אבא, אמא או אח', 'c-pink', 'חדש'),
+    card('board', '🎲', 'מסלול המטמון', 'קובייה, תרגיל, ומתקדמים לאוצר', 'c-yellow'),
+    card('train', '🚂', 'רכבת המספרים', 'פלוס ומינוס ברצף', 'c-blue'),
+    card('shop', '🍭', 'חנות הממתקים', 'מחירים ועודף', 'c-pink'),
+    card('race', '⏱️', 'מרוץ 60 שניות', 'לשבור את השיא שלך', 'c-orange'),
+    card('balance', '⚖️', 'המאזניים', 'איזה צד גדול יותר?', 'c-purple'),
+    card('sign', '❓', 'הסימן החסר', 'פלוס או מינוס?', 'c-green'),
+    card('hiding', '🔍', 'מי מתחבא?', 'מוצאים את המספר החסר', 'c-blue'),
     card('balloons', '🎈', 'בלונים של חברים', 'מי משלים למספר הקסם?', 'c-blue'),
     card('frog', '🐸', 'לאן הצפרדע תקפוץ?', 'ניחוש על ציר המספרים', 'c-green'),
     card('memory', '🃏', 'משחק זיכרון', 'מוצאים תרגיל ותשובה', 'c-purple'),
@@ -79,6 +80,7 @@ Screens.balloons = (root, target = 10) => {
   function end() {
     sky.querySelectorAll('.balloon').forEach(b => b.remove());
     FX.confetti(); Sound.win(); m.happy();
+    gameDone('balloons');
     m.say(`פוצצת ${popped} בלונים! את מכירה את החברים של ${target} 🎉`);
     panel.innerHTML = '';
     panel.append(h('div', { class: 'celebrate' }, h('div', { class: 'big' }, '🎈🎉🎈'),
@@ -131,6 +133,7 @@ Screens.frog = root => {
   }
   function end() {
     FX.confetti(); Sound.win();
+    gameDone('frog');
     m.say(`ניחשת נכון ${good} מתוך ${R}! הצפרדע גאה בך 🐸💚`);
     panel.innerHTML = '';
     panel.append(h('div', { class: 'celebrate' }, h('div', { class: 'big' }, '🐸🏆'),
@@ -184,6 +187,7 @@ Screens.memory = root => {
   });
   root.append(h('div', { class: 'panel' }, board, info));
   function win() {
+    gameDone('memory');
     FX.confetti(); Sound.win(); Store.addStars(4, board); m.happy();
     m.say(`מצאת את כל הזוגות ב-${moves} ניסיונות! זיכרון של פיל 🐘 קיבלת 4 כוכבים`);
     root.append(h('div', { class: 'btn-row' },
@@ -248,6 +252,7 @@ Screens.numiWrong = root => {
   }
   function end() {
     FX.confetti(); Sound.win(); m.happy();
+    gameDone('numiWrong');
     m.say(`בדקת ${R} תרגילים וצדקת ב-${good}! ${HN()} ${G('אומר', 'אומרת')} תודה למורה ${kidName()} 🍎`);
     panel.innerHTML = '';
     panel.append(h('div', { class: 'celebrate' }, h('div', { class: 'big' }, '👩‍🏫🦉'),

@@ -4,6 +4,7 @@
 const lvlMax = () => (level() === 1 ? 10 : level() === 2 ? 20 : 100);
 function progressDots(n, cur) { return h('div', { class: 'progress' }, Array.from({ length: n }, (_, i) => h('i', { class: i < cur ? 'done' : i === cur ? 'cur' : '' }))); }
 function gameEnd(panel, m, emoji, msg, again) {
+  gameDone(again);
   FX.confetti(); Sound.win(); m.happy(); m.say(msg);
   panel.innerHTML = '';
   panel.append(h('div', { class: 'celebrate' }, h('div', { class: 'big' }, emoji),
@@ -18,7 +19,7 @@ function choiceRow(options, answer, onRight, m) {
     const c = h('button', { class: 'choice' }, o);
     c.onclick = () => {
       if (done) return;
-      if (String(o) === String(answer)) { done = true; c.classList.add('right'); Sound.correct(); onRight(tries === 0, c); }
+      if (String(o) === String(answer)) { done = true; c.classList.add('right'); Sound.correct(); Cheer.maybe(); Daily.bump('solve'); onRight(tries === 0, c); }
       else { tries++; c.classList.add('wrong'); Sound.wrong(); if (m) m.say(pick(ENCOURAGE)); setTimeout(() => c.classList.remove('wrong'), 500); }
     };
     row.append(c);
@@ -239,6 +240,7 @@ Screens.race = root => {
         const best = st.records[key()] || 0;
         const record = score > best;
         if (record) { st.records[key()] = score; Store.save(); }
+        gameDone('race'); if (score >= 20) Cert.award('race20');
         Store.addStars(Math.max(1, Math.round(score / 3)), scoreEl);
         FX.confetti(); Sound.win(); m.happy();
         m.say(record ? `שיא חדש! ${score} תרגילים בדקה! 🏆🎉` : `${score} תרגילים! השיא שלך הוא ${best}. כל אימון מקרב אותך אליו 💪`);

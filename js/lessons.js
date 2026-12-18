@@ -341,6 +341,10 @@ Screens.lesson = (root, id) => {
       L.check();
       const st = Store.get(); const first = !st.lessons[id];
       st.lessons[id] = (st.lessons[id] || 0) + 1; Store.save();
+      Daily.bump('lesson');
+      const nDone = Object.keys(st.lessons).length;
+      if (nDone >= 5) Cert.award('lessons5');
+      if (LESSONS.filter(l => !l.show || l.show()).every(l => st.lessons[l.id])) Cert.award('lessonsAll');
       L.clear(); FX.confetti(); Sound.win(); L.m.happy();
       L.add(h('div', { class: 'celebrate' }, h('div', { class: 'big' }, '🎓'), h('h2', {}, 'סיימת את השיעור!'),
         h('p', { class: 'muted' }, first ? 'קיבלת 3 כוכבים ⭐⭐⭐' : 'חזרת על השיעור — קיבלת כוכב ⭐')));

@@ -9,7 +9,10 @@ Screens.stickers = root => {
   const eggArea = h('div', { class: 'panel center' });
   const grid = h('div', { class: 'sticker-grid' });
   const count = h('h2', {});
-  root.append(eggArea, h('div', { class: 'panel' }, count, grid));
+  const certs = h('div', { class: 'cert-list' });
+  root.append(eggArea, h('div', { class: 'panel' }, count, grid), h('div', { class: 'panel' }, h('h2', {}, '📜 התעודות שלי'), certs));
+  if (!st.certs.length) certs.append(h('p', { class: 'muted' }, 'עוד אין תעודות. מקבלים תעודה על 100 תרגילים, שבוע ברצף, סיום עולם במפת ההרפתקאות ועוד!'));
+  st.certs.forEach(c => certs.append(h('button', { class: 'cert-chip', onclick: () => Cert.show(c) }, '📜 ' + CERTS[c.id][0])));
 
   function drawGrid() {
     grid.innerHTML = '';
@@ -39,6 +42,7 @@ Screens.stickers = root => {
       const avail = STICKERS.filter(sk => !st.stickers.includes(sk));
       const got = pick(avail);
       st.stickers.push(got); Store.save();
+      if (st.stickers.length >= 20) Cert.award('stickers20');
       eggArea.innerHTML = '';
       eggArea.append(h('div', { class: 'reveal' }, got), h('h2', {}, 'מדבקה חדשה!'));
       FX.confetti(); Sound.win(); m.happy();

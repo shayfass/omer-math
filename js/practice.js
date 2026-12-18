@@ -222,7 +222,9 @@ Screens.practice = (root, mode) => {
     for (const d of [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]) {
       keypad.append(h('button', { class: 'key', onclick: () => { if (done) return; Sound.click(); if (typed.length < 3) setTyped(typed === '0' ? String(d) : typed + d); } }, d));
     }
-    keypad.append(h('button', { class: 'key del', style: { gridColumn: 'span 2' }, onclick: () => { if (!done) setTyped(typed.slice(0, -1)); } }, '⌫ מחיקה'));
+    const mic = Voice.button(n => { if (done) return; setTyped(String(n)); setTimeout(check, 300); }, () => m.say('לא שמעתי מספר. לחצי על 🎤 ואמרי את התשובה בקול 🙂'));
+    keypad.append(h('button', { class: 'key del', style: { gridColumn: mic ? 'span 1' : 'span 2' }, onclick: () => { if (!done) setTyped(typed.slice(0, -1)); } }, mic ? '⌫' : '⌫ מחיקה'));
+    if (mic) keypad.append(mic);
     keypad.append(h('button', { class: 'key go', style: { gridColumn: 'span 3' }, onclick: check }, '✔ בדיקה'));
     card.append(keypad);
 
@@ -275,7 +277,8 @@ Screens.practice = (root, mode) => {
       done = true;
       box.className = 'answer-box ok'; box.textContent = ans;
       Sound.correct(); m.happy();
-      m.say(attempts === 0 && !usedHelp ? pick(PRAISE) : pick(['הצלחת! וביקשת עזרה כשצריך, זה חכם! 🦉', 'כל הכבוד שלא ויתרת! 💪', 'יש! התאמצת והצלחת 🌟']));
+      const cheered = Cheer.maybe();
+      m.say(attempts === 0 && !usedHelp ? pick(PRAISE) : pick(['הצלחת! וביקשת עזרה כשצריך, זה חכם! 🦉', 'כל הכבוד שלא ויתרת! 💪', 'יש! התאמצת והצלחת 🌟']), !cheered);
       if (plain || p.miss != null) Store.record(p.nums[0], p.ops[0], p.nums[1], attempts === 0, usedHelp);
       else { const st = Store.get(); st.solved++; if (attempts === 0) st.correct++; Store.save(); }
       const bonus = (p.nums.length === 3 || p.miss != null) && attempts === 0 ? 1 : 0;

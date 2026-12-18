@@ -64,7 +64,8 @@ Screens.home = root => {
   const greet = hour < 12 ? 'בוקר טוב' : hour < 17 ? 'צהריים טובים' : 'ערב טוב';
   const lessonsDone = Object.keys(st.lessons).length;
   let msg;
-  if (eggs) msg = `${greet}! יש לך ${eggs === 1 ? 'ביצת הפתעה' : eggs + ' ביצי הפתעה'} באוסף המדבקות 🥚✨`;
+  if (Daily.claimable()) msg = `${greet}! השלמת משימה היום, יש פרס שמחכה לך במשימות היום 🎁`;
+  else if (eggs) msg = `${greet}! יש לך ${eggs === 1 ? 'ביצת הפתעה' : eggs + ' ביצי הפתעה'} באוסף המדבקות 🥚✨`;
   else if (!lessonsDone) msg = `${greet} ${st.name}! מומלץ להתחיל בבית הספר שלי — שם אלמד אותך טריקים מגניבים 🎓`;
   else msg = pick([`${greet}! מה בא לך היום? 😊`, 'ידעת? מוח שמתאמן נהיה חזק יותר — כמו שריר! 💪', 'היום נגלה דרך חדשה לפתור? 🔍', 'כל טעות היא צעד בדרך להצלחה 🌈']);
   const m = mascot(msg);
@@ -79,12 +80,22 @@ Screens.home = root => {
   const card = (scr, emoji, title, sub, cls, badge) => h('button', { class: 'card ' + cls, onclick: () => { Sound.click(); App.go(scr); } },
     badge ? h('span', { class: 'badge new' }, badge) : null,
     h('div', { class: 'emoji' }, emoji), h('div', { class: 'title' }, title), h('div', { class: 'sub' }, sub));
+  // today's missions banner
+  const day = Daily.today(); const dn = Daily.done(); const claim = Daily.claimable();
+  root.append(h('button', { class: 'daily-banner', onclick: () => App.go('daily') },
+    h('span', { style: { fontSize: '34px' } }, '📅'),
+    h('div', {}, h('b', {}, 'משימות היום'), h('div', { class: 'muted', style: { fontSize: '15px' } }, claim ? `🎁 יש ${claim} פרסים לאסוף!` : day.bonus ? 'השלמת הכל היום! 🌟' : day.missions.find(x => x.have < x.goal)?.text || '')),
+    h('span', { class: 'dots' }, day.missions.map(x => (x.have >= x.goal ? '✅' : '⬜')).join(''))));
+  const adv = WORLDS.map(w => advOf(w.id).filter(x => x > 0).length).reduce((a, b) => a + b, 0);
   root.append(h('div', { class: 'grid' },
-    card('lessons', '🎓', `בית הספר של ${HN()}`, `לומדים דרכים לפתור (${lessonsDone}/${LESSONS.length})`, 'c-green', !lessonsDone ? 'מתחילים כאן' : null),
+    card('adventure', '🗺️', 'מפת ההרפתקאות', `עולמות ושומרים (${adv}/${WORLDS.length * STATIONS.length})`, 'c-blue', !adv ? 'חדש' : null),
+    card('lessons', '🎓', `בית הספר של ${HN()}`, `לומדים דרכים לפתור (${lessonsDone}/${LESSONS.filter(l => !l.show || l.show()).length})`, 'c-green', !lessonsDone ? 'מתחילים כאן' : null),
     card('practiceMenu', '🎯', 'אימון חכם', 'תרגילים עם עזרה ודרכים', 'c-purple'),
-    card('games', '🎮', 'משחקים', 'בלונים, צפרדע, זיכרון ועוד', 'c-blue'),
+    card('games', '🎮', 'משחקים', '12 משחקים, גם לשניים', 'c-orange'),
+    card('topics', '🧭', 'שעון, כסף וחידות', 'עוד עולמות של מספרים', 'c-yellow', !Object.keys(st.plays).some(k => ['clock', 'money', 'patterns', 'puzzles'].includes(k)) ? 'חדש' : null),
     card('creative', '🎨', 'המעבדה היצירתית', 'ממציאים, מציירים, יוצרים', 'c-pink'),
-    card('stickers', '🏆', 'אוסף המדבקות', `${st.stickers.length}/${STICKERS.length} מדבקות`, 'c-yellow', eggs ? `🥚 ${eggs}` : null)));
+    card('house', '🏡', `הבית של ${HN()}`, `⭐ ${Wallet.coins()} לקניות`, 'c-green', !st.owned.length ? 'חדש' : null),
+    card('stickers', '🏆', 'מדבקות ותעודות', `${st.stickers.length}/${STICKERS.length} מדבקות · ${st.certs.length} תעודות`, 'c-yellow', eggs ? `🥚 ${eggs}` : null)));
   root.append(h('button', { class: 'parent-link', onclick: () => App.go('parentGate') }, '👨‍👩‍👧 פינת ההורים'));
 };
 
@@ -93,7 +104,7 @@ window.addEventListener('DOMContentLoaded', () => {
   Store.get();
   applyHelperColor();
   const start = (location.hash || '').slice(1);
-  const allowed = ['lessons', 'practiceMenu', 'games', 'creative', 'stickers', 'balloons', 'frog', 'memory', 'numiWrong', 'ways', 'story', 'draw', 'train', 'sign', 'hiding', 'balance', 'race', 'shop', 'board'];
+  const allowed = ['lessons', 'practiceMenu', 'games', 'creative', 'stickers', 'balloons', 'frog', 'memory', 'numiWrong', 'ways', 'story', 'draw', 'train', 'sign', 'hiding', 'balance', 'race', 'shop', 'board', 'daily', 'house', 'adventure', 'topics', 'clock', 'money', 'patterns', 'puzzles', 'duel'];
   App.go(allowed.includes(start) ? start : 'home');
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('sw.js').catch(() => { });
