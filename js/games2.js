@@ -19,13 +19,15 @@ function choiceRow(options, answer, onRight, m) {
     const c = h('button', { class: 'choice' }, o);
     c.onclick = () => {
       if (done) return;
-      if (String(o) === String(answer)) { done = true; c.classList.add('right'); Sound.correct(); Cheer.maybe(); Daily.bump('solve'); onRight(tries === 0, c); }
+      if (String(o) === String(answer)) { done = true; c.classList.add('right'); Sound.correct(); Cheer.maybe(); Daily.bump('solve'); countDay(tries === 0); onRight(tries === 0, c); }
       else { tries++; c.classList.add('wrong'); Sound.wrong(); if (m) m.say(pick(ENCOURAGE)); setTimeout(() => c.classList.remove('wrong'), 500); }
     };
     row.append(c);
   }
   return row;
 }
+/* count answers from games in the daily statistics too */
+function countDay(first) { const st = Store.get(); const t = Store.today(); const ds = st.dayStats[t] || (st.dayStats[t] = { s: 0, c: 0 }); ds.s++; if (first) ds.c++; Store.save(); }
 const levelListener = (fn) => { document.addEventListener('level-changed', fn); App.cleanup = () => document.removeEventListener('level-changed', fn); };
 
 /* ---------- 🚂 Number train: keep a running total through + and − wagons ---------- */

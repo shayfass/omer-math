@@ -62,13 +62,29 @@ const opWord = op => ({ '-': 'פָּחוֹת', '+': 'וְעוֹד', '×': 'כָ�
 const exprWords = (a, op, b) => `${numWords(a)} ${opWord(op)} ${numWords(b)}`;
 
 /* ===== Storage ===== */
+/* ===== Profiles: several children on one device, each with their own progress ===== */
+const Profiles = {
+  IDX: 'numi-profiles',
+  read() { try { return JSON.parse(localStorage.getItem(this.IDX)) || { list: [{ id: 'main' }], cur: 'main' }; } catch (e) { return { list: [{ id: 'main' }], cur: 'main' }; } },
+  write(x) { try { localStorage.setItem(this.IDX, JSON.stringify(x)); } catch (e) { } },
+  key(id) { return id === 'main' ? 'numi-math-v1' : 'numi-math-v1-' + id; },
+  cur() { return this.read().cur; },
+  list() { return this.read().list; },
+  add() { const x = this.read(); const id = 'p' + Date.now().toString(36); x.list.push({ id, name: '', avatar: '🐱' }); x.cur = id; this.write(x); return id; },
+  use(id) { const x = this.read(); x.cur = id; this.write(x); try { sessionStorage.setItem('numi-picked', '1'); } catch (e) { } location.reload(); },
+  remove(id) { const x = this.read(); if (id === 'main' || x.list.length < 2) return; x.list = x.list.filter(p => p.id !== id); if (x.cur === id) x.cur = 'main'; this.write(x); try { localStorage.removeItem(this.key(id)); } catch (e) { } },
+  sync(st) { const x = this.read(); const p = x.list.find(p => p.id === x.cur); if (p && (p.name !== st.name || p.avatar !== st.avatar)) { p.name = st.name; p.avatar = st.avatar; this.write(x); } },
+  info(id) { try { const s = JSON.parse(localStorage.getItem(this.key(id))) || {}; return { name: s.name || 'חדש', avatar: s.avatar || '🐱', stars: s.totalStars || 0 }; } catch (e) { return { name: '?', avatar: '🐱', stars: 0 }; } }
+};
+
 const Store = (() => {
-  const KEY = 'numi-math-v1';
+  const KEY = Profiles.key(Profiles.cur());
   const def = () => ({
     name: '', avatar: '🦄', totalStars: 0, stickers: [], facts: {}, nums: {},
-    settings: { max: 20, level: 2, ops: ['+', '-'], focus: [], tts: true, sound: true, rate: 0.9 },
+    settings: { max: 20, level: 2, ops: ['+', '-'], focus: [], tts: true, sound: true, rate: 0.9, niqqud: true, breakMin: 20, dailyMin: 0 },
     helper: { name: 'נומי', color: 'purple', gender: 'f', acc: {} }, records: {},
     spent: 0, owned: [], room: [], daily: {}, dailyDone: {}, adv: {}, certs: [], plays: {},
+    dayStats: {}, screen: {}, extra: {}, tests: [], homeDone: {}, wp: { solved: 0 },
     streak: { last: '', count: 0 }, lessons: {}, stories: [], ways: {}, drawings: [],
     solved: 0, correct: 0, days: {}, methods: {}
   });
@@ -84,7 +100,7 @@ const Store = (() => {
     } catch (e) { s = d; }
     return s;
   }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* storage full or blocked */ } }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(s)); Profiles.sync(s); } catch (e) { /* storage full or blocked */ } }
   function get() { return s || load(); }
   const fmt = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   function today() { return fmt(new Date()); }
@@ -117,10 +133,11 @@ const Store = (() => {
     if (typeof Daily !== 'undefined') Daily.bump('solve');
     if (typeof Cert !== 'undefined') { if (st.solved >= 100) Cert.award('solve100'); if (st.solved >= 500) Cert.award('solve500'); }
     const t = today(); st.days[t] = (st.days[t] || 0) + 1;
+    const ds = st.dayStats[t] || (st.dayStats[t] = { s: 0, c: 0 }); ds.s++; if (ok) ds.c++;
     save();
   }
   function eggs() { const st = get(); return Math.max(0, Math.min(STICKERS.length, Math.floor(st.totalStars / 10)) - st.stickers.length); }
-  return { get, save, touch, addStars, record, today, eggs, reset() { s = def(); save(); } };
+  return { get, save, touch, addStars, record, today, eggs, fmt, key: () => KEY, reset() { s = def(); save(); } };
 })();
 
 const STICKERS = ['🦄', '🐬', '🌈', '🦋', '🍓', '🐱', '🐼', '🦊', '🐰', '🐸', '🐢', '🦉', '🐝', '🌻', '🌸', '🍦', '🧁', '🍩', '🎀', '👑',
@@ -370,9 +387,10 @@ function topbar(title, opts = {}) {
 
 /* ===== Modal helper ===== */
 function modal(...content) {
+  const opts = content[0] && !content[0].nodeType && typeof content[0] === 'object' ? content.shift() : {};
   const close = () => { wrap.remove(); };
-  const box = h('div', { class: 'modal-box' }, h('button', { class: 'modal-x', title: 'סגירה', onclick: close }, '✕'), ...content);
-  const wrap = h('div', { class: 'modal', onclick: e => { if (e.target === wrap) close(); } }, box);
+  const box = h('div', { class: 'modal-box' }, opts.sticky ? null : h('button', { class: 'modal-x', title: 'סגירה', onclick: close }, '✕'), ...content);
+  const wrap = h('div', { class: 'modal', onclick: e => { if (e.target === wrap && !opts.sticky) close(); } }, box);
   document.body.append(wrap);
   return { close, box };
 }
@@ -405,6 +423,11 @@ function profileModal() {
     st.helper.color = k; Store.save(); applyHelperColor(); [...colors.children].forEach(x => x.classList.remove('sel')); e.currentTarget.classList.add('sel'); Sound.pop();
   } })));
   const preview = h('div', { class: 'center', html: owlSVG(90) });
+  const nqSeg = h('div', { class: 'seg no-nq' });
+  [[true, 'עִם נִקּוּד'], [false, 'בלי ניקוד']].forEach(([v, l]) => nqSeg.append(h('button', { class: (st.settings.niqqud !== false) === v ? 'on' : '', onclick: e => {
+    st.settings.niqqud = v; Store.save(); [...nqSeg.children].forEach(c => c.classList.remove('on')); e.currentTarget.classList.add('on'); Sound.click();
+    if (v) Niqqud.refresh(); else App.reload();
+  } }, l)));
   const genderSeg = h('div', { class: 'seg', style: { marginTop: '8px' } });
   [['f', 'היא (בת)'], ['m', 'הוא (בן)']].forEach(([g, l]) => genderSeg.append(h('button', { class: st.helper.gender === g ? 'on' : '', onclick: e => {
     st.helper.gender = g; Store.save(); [...genderSeg.children].forEach(c => c.classList.remove('on')); e.currentTarget.classList.add('on'); Sound.click();
@@ -419,6 +442,7 @@ function profileModal() {
   const m = modal(
     h('h2', {}, '✨ הפרופיל שלי'),
     h('div', { class: 'prof-sec' }, h('b', {}, 'השם שלי'), nameIn),
+    h('div', { class: 'prof-sec' }, h('b', {}, 'אוֹתִיּוֹת עִם נִקּוּד'), nqSeg),
     h('div', { class: 'prof-sec' }, h('b', {}, 'הדמות שלי'), av),
     h('div', { class: 'prof-sec' }, h('b', {}, 'החבר/ה שעוזר/ת לי'), preview,
       h('div', { class: 'muted' }, 'איך קוראים לו/לה?'), helperIn, sugg, genderSeg,

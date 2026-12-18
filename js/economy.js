@@ -9,7 +9,7 @@ const Wallet = {
 
 /* ---------- Daily missions (3 a day, the same all day) ---------- */
 const GAME_NAMES = { board: 'מסלול המטמון', train: 'רכבת המספרים', shop: 'חנות הממתקים', race: 'מרוץ 60 שניות', balance: 'המאזניים',
-  sign: 'הסימן החסר', hiding: 'מי מתחבא?', balloons: 'בלונים של חברים', frog: 'הצפרדע', memory: 'משחק הזיכרון', clock: 'השעון', money: 'הכסף', patterns: 'סדרות', puzzles: 'חידות' };
+  sign: 'הסימן החסר', hiding: 'מי מתחבא?', balloons: 'בלונים של חברים', frog: 'הצפרדע', memory: 'משחק הזיכרון', wordProblems: 'בעיות מילוליות', clock: 'השעון', money: 'הכסף', patterns: 'סדרות', puzzles: 'חידות' };
 const Daily = {
   templates() {
     const g = pick(['board', 'train', 'shop', 'race', 'balance', 'sign', 'hiding', 'memory']);
@@ -22,6 +22,7 @@ const Daily = {
       { id: 'games2', icon: '🎮', text: 'לסיים 2 משחקים', kind: 'game', goal: 2, go: 'games' },
       { id: 'lesson', icon: '🎓', text: 'לעשות שיעור אחד', kind: 'lesson', goal: 1, go: 'lessons' },
       { id: 'adventure', icon: '🗺️', text: 'לעבור תחנה במפת ההרפתקאות', kind: 'adventure', goal: 1, go: 'adventure' },
+      { id: 'game:wordProblems', icon: '📝', text: 'לפתור בעיות מילוליות', kind: 'game:wordProblems', goal: 1, go: 'wordProblems' },
       { id: 'topic:' + t, icon: '🧭', text: `לשחק ב"${GAME_NAMES[t]}"`, kind: 'game:' + t, goal: 1, go: t }
     ];
   },

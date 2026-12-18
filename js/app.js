@@ -10,10 +10,13 @@ const App = {
     root.innerHTML = '';
     window.scrollTo(0, 0);
     const st = Store.get();
-    if (!st.name && screen !== 'welcome') screen = 'welcome';
+    if (!st.name && screen !== 'welcome' && screen !== 'who') screen = 'welcome';
+    this.cur = screen; this.args = args;
+    root.classList.toggle('no-nq', screen === 'parents' || screen === 'parentGate');
     (Screens[screen] || Screens.home)(root, ...args);
     try { history.replaceState(null, '', '#' + screen); } catch (e) { }
   },
+  reload() { this.go(this.cur || 'home', ...(this.args || [])); },
   refreshStars(bump) {
     document.querySelectorAll('.star-count').forEach(e => {
       e.textContent = Store.get().totalStars;
@@ -86,6 +89,10 @@ Screens.home = root => {
     h('span', { style: { fontSize: '34px' } }, '📅'),
     h('div', {}, h('b', {}, 'משימות היום'), h('div', { class: 'muted', style: { fontSize: '15px' } }, claim ? `🎁 יש ${claim} פרסים לאסוף!` : day.bonus ? 'השלמת הכל היום! 🌟' : day.missions.find(x => x.have < x.goal)?.text || '')),
     h('span', { class: 'dots' }, day.missions.map(x => (x.have >= x.goal ? '✅' : '⬜')).join(''))));
+  const lastTest = st.tests[st.tests.length - 1];
+  if (!lastTest || (Date.now() - new Date(lastTest.d).getTime()) > 30 * 864e5)
+    root.append(h('button', { class: 'daily-banner test-banner', onclick: () => App.go('placement') },
+      h('span', { style: { fontSize: '34px' } }, '🎯'), h('div', {}, h('b', {}, lastTest ? 'הגיע הזמן לבדיקת רמה חודשית' : 'בדיקת רמה'), h('div', { class: 'muted', style: { fontSize: '15px' } }, '12 תרגילים שמוצאים את הרמה שמתאימה לך'))));
   const adv = WORLDS.map(w => advOf(w.id).filter(x => x > 0).length).reduce((a, b) => a + b, 0);
   root.append(h('div', { class: 'grid' },
     card('adventure', '🗺️', 'מפת ההרפתקאות', `עולמות ושומרים (${adv}/${WORLDS.length * STATIONS.length})`, 'c-blue', !adv ? 'חדש' : null),
@@ -93,18 +100,27 @@ Screens.home = root => {
     card('practiceMenu', '🎯', 'אימון חכם', 'תרגילים עם עזרה ודרכים', 'c-purple'),
     card('games', '🎮', 'משחקים', '12 משחקים, גם לשניים', 'c-orange'),
     card('topics', '🧭', 'שעון, כסף וחידות', 'עוד עולמות של מספרים', 'c-yellow', !Object.keys(st.plays).some(k => ['clock', 'money', 'patterns', 'puzzles'].includes(k)) ? 'חדש' : null),
+    card('wordProblems', '📝', 'בעיות מילוליות', 'סיפורים קצרים עם חשבון', 'c-purple', !(st.wp && st.wp.solved) ? 'חדש' : null),
+    card('garden', '🌱', 'גן העובדות', 'רואים מה כבר יודעים', 'c-green'),
     card('creative', '🎨', 'המעבדה היצירתית', 'ממציאים, מציירים, יוצרים', 'c-pink'),
+    card('homeTasks', '🏠', 'משימות בבית', 'חשבון בעולם האמיתי', 'c-orange'),
     card('house', '🏡', `הבית של ${HN()}`, `⭐ ${Wallet.coins()} לקניות`, 'c-green', !st.owned.length ? 'חדש' : null),
     card('stickers', '🏆', 'מדבקות ותעודות', `${st.stickers.length}/${STICKERS.length} מדבקות · ${st.certs.length} תעודות`, 'c-yellow', eggs ? `🥚 ${eggs}` : null)));
-  root.append(h('button', { class: 'parent-link', onclick: () => App.go('parentGate') }, '👨‍👩‍👧 פינת ההורים'));
+  root.append(h('div', { class: 'btn-row' },
+    Profiles.list().length > 1 ? h('button', { class: 'parent-link', style: { margin: 0 }, onclick: () => App.go('who') }, '👥 החלפת ילד/ה') : null,
+    h('button', { class: 'parent-link', style: { margin: 0 }, onclick: () => App.go('parentGate') }, '👨‍👩‍👧 פינת ההורים')));
+  root.append(h('div', { class: 'center muted', style: { fontSize: '14px', marginTop: '8px' } }, `⏰ היום: ${ScreenTime.minutesToday()} דקות`));
 };
 
 /* ===== Boot ===== */
 window.addEventListener('DOMContentLoaded', () => {
   Store.get();
   applyHelperColor();
+  Niqqud.start();
+  let picked = false; try { picked = !!sessionStorage.getItem('numi-picked'); } catch (e) { }
+  if (Profiles.list().length > 1 && !picked) { try { sessionStorage.setItem('numi-picked', '1'); } catch (e) { } App.go('who'); return; }
   const start = (location.hash || '').slice(1);
-  const allowed = ['lessons', 'practiceMenu', 'games', 'creative', 'stickers', 'balloons', 'frog', 'memory', 'numiWrong', 'ways', 'story', 'draw', 'train', 'sign', 'hiding', 'balance', 'race', 'shop', 'board', 'daily', 'house', 'adventure', 'topics', 'clock', 'money', 'patterns', 'puzzles', 'duel'];
+  const allowed = ['lessons', 'practiceMenu', 'games', 'creative', 'stickers', 'balloons', 'frog', 'memory', 'numiWrong', 'ways', 'story', 'draw', 'train', 'sign', 'hiding', 'balance', 'race', 'shop', 'board', 'daily', 'house', 'adventure', 'topics', 'clock', 'money', 'patterns', 'puzzles', 'duel', 'wordProblems', 'garden', 'homeTasks', 'placement'];
   App.go(allowed.includes(start) ? start : 'home');
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('sw.js').catch(() => { });

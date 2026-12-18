@@ -73,7 +73,7 @@ const Gen = {
   next(mode, recent = []) {
     const lvl = level();
     const ops = this.opsFor(mode);
-    let cands = ops.flatMap(op => this.candidates(op, lvl)).filter(p => !recent.includes(p.join('')));
+    let cands = (mode === 'garden' && this.custom ? this.custom : ops.flatMap(op => this.candidates(op, lvl))).filter(p => !recent.includes(p.join('')));
     const st = Store.get();
     const boost = mode === 'weak';
     if (boost) {
@@ -115,6 +115,7 @@ const Gen = {
   /* A full problem for the practice screen */
   problem(mode, recent) {
     const lvl = level();
+    if (mode === 'garden' && this.custom && this.custom.length) { this.gi = ((this.gi || 0) % this.custom.length); const [a, op, b] = this.custom[this.gi++]; return { nums: [a, b], ops: [op], miss: null }; }
     if (mode === 'challenge') return Math.random() < 0.5 ? this.chain('mix') : this.missing('mix', recent);
     const r = Math.random();
     const pm = this.opsFor(mode).some(o => o === '+' || o === '-');
@@ -181,7 +182,7 @@ Screens.practiceMenu = root => {
 };
 
 Screens.practice = (root, mode) => {
-  const titles = { add: 'חיבור ➕', sub: 'חיסור ➖', mul: 'כפל ✖️', div: 'חילוק ➗', mix: 'מעורב 🔀', challenge: 'אתגר 🧩', weak: 'מתחזקות 💪' };
+  const titles = { garden: 'משקים את הגן 💧', add: 'חיבור ➕', sub: 'חיסור ➖', mul: 'כפל ✖️', div: 'חילוק ➗', mix: 'מעורב 🔀', challenge: 'אתגר 🧩', weak: 'מתחזקות 💪' };
   root.append(topbar(titles[mode] || 'אימון', { back: 'practiceMenu', level: true }));
   const N = 10; let idx = 0, stars = 0, firstTry = 0; const recent = [];
   const prog = h('div', { class: 'progress' });
@@ -334,6 +335,7 @@ Screens.practice = (root, mode) => {
         up ? h('button', { class: 'btn pink', onclick: () => { setLevel(L + 1); App.go('practice', mode); } }, `${LEVELS[L].icon} לרמה הבאה`) : null,
         h('button', { class: 'btn green', onclick: () => App.go('practice', mode) }, '🔁 עוד סבב'),
         eggs ? h('button', { class: 'btn yellow', onclick: () => App.go('stickers') }, '🥚 לפתוח הפתעה') : null,
+        mode === 'garden' ? h('button', { class: 'btn blue', onclick: () => App.go('garden', Gen.custom && Gen.custom[0] ? Gen.custom[0][1] : '+') }, '🌱 לגן') : null,
         h('button', { class: 'btn white', onclick: () => App.go('home') }, '🏠 הביתה'))));
   }
 

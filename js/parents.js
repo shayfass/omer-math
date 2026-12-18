@@ -98,6 +98,38 @@ Screens.parents = root => {
     h('div', { class: 'row' }, h('label', {}, '🎵 צלילים'), toggle(set.sound, v => set.sound = v)),
     h('div', { class: 'row' }, resetBtn)));
 
+  // weekly report + level tests
+  root.append(h('div', { class: 'panel' }, h('h2', {}, '📊 הדוח השבועי'), weeklyReportEl()));
+  root.append(h('div', { class: 'panel' }, h('h2', {}, '🎯 בדיקות רמה'), testsChart(),
+    h('div', { class: 'btn-row' }, h('button', { class: 'btn small', onclick: () => App.go('placement') }, '🎯 בדיקת רמה עכשיו'))));
+
+  // screen time + reading
+  const st2 = Store.get().settings;
+  root.append(h('div', { class: 'panel' }, h('h2', {}, '⏰ זמן מסך וקריאה'),
+    h('div', { class: 'row' }, h('label', {}, 'תזכורת להפסקה'), seg([[0, 'כבוי'], [15, '15 דק׳'], [20, '20 דק׳'], [30, '30 דק׳']], st2.breakMin, v => st2.breakMin = v)),
+    h('div', { class: 'row' }, h('label', {}, 'מגבלה יומית'), seg([[0, 'בלי'], [20, '20'], [30, '30'], [45, '45'], [60, '60']], st2.dailyMin, v => st2.dailyMin = v)),
+    h('p', { class: 'muted', style: { margin: 0 } }, `היום: ${ScreenTime.minutesToday()} דקות. כשמגיעים למגבלה, נומי אומרת "סיימנו להיום" (הורים יכולים להוסיף 15 דקות).`),
+    h('div', { class: 'row' }, h('label', {}, 'ניקוד על המסך'), toggle(st2.niqqud !== false, v => { st2.niqqud = v; if (v) Niqqud.refresh(); }), h('span', { class: 'muted', style: { fontSize: '15px' } }, 'מוסיף ניקוד לטקסטים, עוזר לקוראים מתחילים'))));
+
+  // children + backup
+  const kids = h('div');
+  Profiles.list().forEach(p => {
+    const inf = Profiles.info(p.id); const me = p.id === Profiles.cur();
+    kids.append(h('div', { class: 'row' }, h('span', { style: { fontSize: '28px' } }, inf.avatar), h('b', {}, inf.name + (me ? ' (עכשיו)' : '')), h('span', { class: 'muted' }, `⭐ ${inf.stars}`),
+      !me ? h('button', { class: 'btn small white', onclick: () => Profiles.use(p.id) }, 'לעבור') : null,
+      !me && p.id !== 'main' ? h('button', { class: 'btn small white', onclick: e => { if (e.currentTarget.dataset.arm) { Profiles.remove(p.id); App.go('parents'); } else { e.currentTarget.dataset.arm = 1; e.currentTarget.textContent = 'בטוחים? לחצו שוב'; } } }, '🗑️') : null));
+  });
+  const fileIn = h('input', { type: 'file', accept: 'application/json,.json', style: { display: 'none' } });
+  fileIn.addEventListener('change', () => { if (fileIn.files[0]) Backup.restore(fileIn.files[0]); });
+  root.append(h('div', { class: 'panel' }, h('h2', {}, '👧👦 ילדים וגיבוי'),
+    h('p', { class: 'muted' }, 'לכל ילד יש התקדמות, דמות ובית משלו. ההתקדמות נשמרת רק במכשיר הזה, לכן כדאי לגבות מדי פעם (גם כדי להעביר למכשיר אחר).'),
+    kids,
+    h('div', { class: 'btn-row' },
+      h('button', { class: 'btn small green', onclick: () => { Profiles.add(); try { sessionStorage.setItem('numi-picked', '1'); } catch (e) { } location.reload(); } }, '➕ הוספת ילד/ה'),
+      h('button', { class: 'btn small', onclick: () => Backup.download() }, '💾 גיבוי לקובץ'),
+      h('button', { class: 'btn small white', onclick: () => fileIn.click() }, '📂 שחזור מקובץ'), fileIn),
+    h('p', { class: 'muted', style: { fontSize: '14px' } }, 'הגיבוי כולל את ההתקדמות של הילד/ה הנוכחי/ת (בלי הקלטות הקול).')));
+
   // recordings
   const recPanel = h('div', { class: 'panel' }, h('h2', {}, '🎙️ הקלטות עידוד בקול שלכם'),
     h('p', { class: 'muted' }, 'הקליטו משפטים קצרים כמו "כל הכבוד, אני גאה בך!". האפליקציה תשמיע אותם לפעמים כשהיא מצליחה. ההקלטות נשמרות רק במכשיר הזה.'));

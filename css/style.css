@@ -690,3 +690,35 @@ input.text:focus { outline: none; border-color: var(--purple); }
 .dname { font-size: 22px; font-weight: 800; }
 .dscore { font-size: 20px; letter-spacing: 1px; direction: ltr; margin: 4px 0; color: #c9bfe8; }
 .duel-mid { display: flex; justify-content: center; gap: 10px; }
+
+/* ---------- word problems ---------- */
+.story-box { background: #fffdf5; border: 3px solid #f6dd94; border-radius: 22px; padding: 14px 16px; font-size: 23px; line-height: 1.7; margin: 8px 0; }
+.story-box .say-btn { float: left; border: none; background: #fff3cf; border-radius: 12px; width: 40px; height: 40px; font-size: 18px; margin: 0 8px 0 0; }
+mark.clue { background: #ffe08a; border-radius: 8px; padding: 0 4px; color: inherit; }
+mark.clue.pulse { animation: bump .7s 3; background: #ffc93c; }
+.wp-choices .choice { font-size: 30px; min-width: 120px; }
+
+/* ---------- garden ---------- */
+.garden-wrap { overflow-x: auto; }
+.garden-grid { direction: ltr; display: inline-grid; grid-template-columns: 34px repeat(10, 1fr); gap: 4px; min-width: 360px; width: 100%; max-width: 560px; }
+.garden-grid b { display: grid; place-items: center; font-family: var(--num-font); color: var(--ink-soft); font-size: 14px; }
+.plant { aspect-ratio: 1; border: none; border-radius: 10px; background: #f4fbe9; font-size: clamp(16px, 4.2vw, 28px); padding: 0; display: grid; place-items: center; }
+.plant:active { transform: scale(.9); }
+
+/* ---------- reports ---------- */
+.bars { display: flex; align-items: flex-end; gap: 8px; height: 150px; padding: 8px; background: #fbf9ff; border-radius: 18px; direction: ltr; }
+.bar { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 3px; }
+.bar i { width: 70%; background: linear-gradient(var(--purple), #b9a6ff); border-radius: 8px 8px 3px 3px; min-height: 3px; }
+.bar small { font-size: 12px; font-family: var(--num-font); }
+.bar b { font-size: 12px; color: var(--ink-soft); }
+.bars.tests i { background: linear-gradient(var(--orange), var(--yellow)); }
+.report-text { white-space: pre-wrap; font-family: inherit; background: #f7f4ff; border-radius: 16px; padding: 12px; font-size: 16px; line-height: 1.6; direction: rtl; }
+.test-banner { background: linear-gradient(90deg, #dfefff, #f1ecff); box-shadow: 0 6px 0 #b3d8fb; }
+
+/* ---------- daily limit lock ---------- */
+.lock { position: fixed; inset: 0; z-index: 90; background: linear-gradient(#2d2250, #5a4b9c); display: grid; place-items: center; padding: 20px; color: #fff; text-align: center; }
+.lock-in { max-width: 460px; }
+.lock-in h2 { font-size: 34px; font-family: var(--num-font); }
+.lock-in p { font-size: 21px; line-height: 1.6; }
+.lock-in details { margin-top: 18px; background: rgba(255,255,255,.1); border-radius: 16px; padding: 10px; }
+.lock-in .eqline { color: #fff; }
