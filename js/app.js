@@ -22,12 +22,11 @@ const App = {
   }
 };
 
-const AVATARS = ['🦄', '🐱', '🦊', '🐼', '🐰', '🦋', '🐬', '👸', '🧚‍♀️', '🐯'];
 
 Screens.welcome = root => {
   const st = Store.get();
   let avatar = st.avatar || AVATARS[0];
-  const m = mascot('שלום! אני נומי הינשופה 🦉 ואני אוהבת מספרים! ביחד נלמד חשבון בכיף — עם משחקים, קסמים והפתעות. איך קוראים לך?');
+  const m = mascot(`שלום! אני ${HN()} הינשופה 🦉 ואני אוהבת מספרים! ביחד נלמד חשבון בכיף, עם משחקים, קסמים והפתעות. איך קוראים לך?`);
   root.append(h('div', { style: { height: '20px' } }), m.el);
   const input = h('input', { class: 'text', placeholder: 'השם שלי...', maxlength: 14, value: st.name });
   const picker = h('div', { class: 'picker' });
@@ -46,7 +45,7 @@ Screens.welcome = root => {
     h('h2', {}, 'השם שלי:'), input,
     h('h2', { style: { marginTop: '18px' } }, 'בחרי חבר/ה שילווה אותך:'), picker,
     h('div', { class: 'btn-row' }, h('button', { class: 'btn big green', onclick: go }, 'יוצאות לדרך! 🚀'))));
-  setTimeout(() => Speech.say('שלום! אני נומי הינשופה. איך קוראים לך?'), 400);
+  setTimeout(() => Speech.say(`שלום! אני ${HN()} הינשופה. איך קוראים לך?`), 400);
 };
 
 Screens.home = root => {
@@ -54,10 +53,12 @@ Screens.home = root => {
   Store.touch();
   const eggs = Store.eggs();
   root.append(h('div', { class: 'hello' },
-    h('span', { class: 'avatar' }, st.avatar),
-    h('div', { class: 'who' }, h('b', {}, `היי ${st.name}!`),
+    h('button', { class: 'avatar my-avatar', title: 'הפרופיל שלי', style: { border: 'none', background: 'none', cursor: 'pointer' }, onclick: () => profileModal() }, st.avatar),
+    h('div', { class: 'who' }, h('b', {}, 'היי ', h('span', { class: 'kid-name' }, st.name), '!'),
       h('span', {}, st.streak.count > 1 ? h('span', { class: 'streak' }, `🔥 ${st.streak.count} ימים ברצף!`) : 'איזה כיף שבאת 💜')),
+    h('button', { class: 'level-chip', onclick: () => levelPicker() }, levelInfo().icon + ' ' + levelInfo().name),
     h('div', { class: 'chip-stars' }, '⭐', h('span', { class: 'star-count' }, st.totalStars))));
+  root.append(h('div', { class: 'center muted', style: { margin: '-8px 0 10px', fontSize: '15px' } }, 'לחצי על הדמות שלך כדי לשנות אותה, את השם שלי ואת הצבע שלי ✨'));
 
   const hour = new Date().getHours();
   const greet = hour < 12 ? 'בוקר טוב' : hour < 17 ? 'צהריים טובים' : 'ערב טוב';
@@ -79,7 +80,7 @@ Screens.home = root => {
     badge ? h('span', { class: 'badge new' }, badge) : null,
     h('div', { class: 'emoji' }, emoji), h('div', { class: 'title' }, title), h('div', { class: 'sub' }, sub));
   root.append(h('div', { class: 'grid' },
-    card('lessons', '🎓', 'בית הספר של נומי', `לומדים דרכים לפתור (${lessonsDone}/${LESSONS.length})`, 'c-green', !lessonsDone ? 'מתחילים כאן' : null),
+    card('lessons', '🎓', `בית הספר של ${HN()}`, `לומדים דרכים לפתור (${lessonsDone}/${LESSONS.length})`, 'c-green', !lessonsDone ? 'מתחילים כאן' : null),
     card('practiceMenu', '🎯', 'אימון חכם', 'תרגילים עם עזרה ודרכים', 'c-purple'),
     card('games', '🎮', 'משחקים', 'בלונים, צפרדע, זיכרון ועוד', 'c-blue'),
     card('creative', '🎨', 'המעבדה היצירתית', 'ממציאים, מציירים, יוצרים', 'c-pink'),
@@ -90,8 +91,9 @@ Screens.home = root => {
 /* ===== Boot ===== */
 window.addEventListener('DOMContentLoaded', () => {
   Store.get();
+  applyHelperColor();
   const start = (location.hash || '').slice(1);
-  const allowed = ['lessons', 'practiceMenu', 'games', 'creative', 'stickers', 'balloons', 'frog', 'memory', 'numiWrong', 'ways', 'story', 'draw'];
+  const allowed = ['lessons', 'practiceMenu', 'games', 'creative', 'stickers', 'balloons', 'frog', 'memory', 'numiWrong', 'ways', 'story', 'draw', 'train', 'sign', 'hiding', 'balance', 'race', 'shop', 'board'];
   App.go(allowed.includes(start) ? start : 'home');
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('sw.js').catch(() => { });

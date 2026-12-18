@@ -313,15 +313,16 @@ const LESSONS = [
 ];
 
 Screens.lessons = root => {
-  root.append(topbar('בית הספר של נומי 🎓'));
+  root.append(topbar(`בית הספר של ${HN()} 🎓`));
   const st = Store.get();
-  const done = LESSONS.filter(l => st.lessons[l.id]).length;
+  const visible = LESSONS.filter(l => !l.show || l.show());
+  const done = visible.filter(l => st.lessons[l.id]).length;
   root.append(mascot(done === 0
     ? 'כאן לומדים דרכים חכמות לפתור תרגילים. כל שיעור הוא הרפתקה קטנה! בחרי שיעור 👇'
-    : `סיימת ${done} שיעורים מתוך ${LESSONS.length}! אפשר לחזור על שיעור כמה פעמים שרוצים 💜`).el);
+    : `סיימת ${done} שיעורים מתוך ${visible.length}! אפשר לחזור על שיעור כמה פעמים שרוצים 💜`).el);
   const grid = h('div', { class: 'grid' });
   const colors = ['c-green', 'c-yellow', 'c-pink', 'c-blue', 'c-orange', 'c-purple', 'c-pink'];
-  LESSONS.forEach((l, i) => {
+  LESSONS.filter(l => !l.show || l.show()).forEach((l, i) => {
     grid.append(h('button', { class: 'card ' + colors[i % colors.length], onclick: () => App.go('lesson', l.id) },
       st.lessons[l.id] ? h('span', { class: 'badge' }, '✓ למדתי') : null,
       h('div', { class: 'emoji' }, l.icon), h('div', { class: 'title' }, l.title), h('div', { class: 'sub' }, l.sub)));
@@ -351,3 +352,113 @@ Screens.lesson = (root, id) => {
     } catch (e) { if (!(e instanceof Abort)) console.error(e); }
   })();
 };
+
+/* ===== More lessons: big numbers, missing numbers, multiplication, division ===== */
+LESSONS.push(
+  {
+    id: 'jump10', icon: '🦘', title: 'קפיצות של 10', sub: 'חיבור וחיסור עד 100',
+    async run(L) {
+      await L.say('בואי נלמד לחבר מספרים גדולים! הקנגורו קופץ קפיצות של 10. מה זה 34 + 10?');
+      L.add(h('div', { class: 'blocks' }, baseTen(34), h('span', { class: 'big-op' }, '+'), baseTen(10)));
+      await L.choose('34 + 10 = ?', 44, [35, 44, 54]);
+      await L.say('נכון! כשמוסיפים 10, רק ספרת העשרות גדלה ב-1: 34 הופך ל-44. ועכשיו 47 + 25:');
+      await L.btn('🦘 יאללה!');
+      L.clear();
+      const chain = L.add(h('div', { class: 'step-chain' }, h('span', { class: 'st' }, 47)));
+      L.eq('47 + 25 = 47 + <span class="hl2">10</span> + <span class="hl2">10</span> + <span class="hl">5</span>');
+      await L.say('מפרקים את 25 לשתי קפיצות של 10 ועוד 5. קפיצה ראשונה: 47 + 10?');
+      await L.choose('47 + 10 = ?', 57, [48, 57, 67]);
+      chain.append(' +10 → ', h('span', { class: 'st' }, 57)); Sound.hop();
+      await L.say('עוד קפיצה של 10: 57 + 10?');
+      await L.choose('57 + 10 = ?', 67, [58, 67, 77]);
+      chain.append(' +10 → ', h('span', { class: 'st' }, 67)); Sound.hop();
+      await L.say('ועכשיו עוד 5: 67 + 5? רמז: 67 + 3 זה 70, ועוד 2...');
+      await L.choose('67 + 5 = ?', 72, [71, 72, 62]);
+      chain.append(' +5 → ', h('span', { class: 'st' }, 72)); Sound.magic();
+      await L.say('מושלם! 47 + 25 = 72 🦘 ובחיסור קופצים אחורה באותה דרך!');
+      for (const [a, op, b] of [[36, '+', 22], [85, '-', 32], [63, '-', 18]]) {
+        L.clear();
+        const t = Math.floor(b / 10), o = b % 10, s = op === '+' ? 1 : -1;
+        const ch = L.add(h('div', { class: 'step-chain' }, h('span', { class: 'st' }, a)));
+        L.eq(`${a} ${opSym(op)} ${b} = <span class="q">?</span>`);
+        let cur = a;
+        await L.say(`${a} ${opSym(op)} ${b}. מפרקים: ${t} קפיצות של 10 ועוד ${o}.`);
+        for (let i = 0; i < t; i++) {
+          await L.choose(`${cur} ${opSym(op)} 10 = ?`, cur + s * 10, choicesFor(cur + s * 10, 3, 0));
+          cur += s * 10; ch.append(` ${opSym(op)}10 → `, h('span', { class: 'st' }, cur)); Sound.hop();
+        }
+        await L.choose(`${cur} ${opSym(op)} ${o} = ?`, cur + s * o, choicesFor(cur + s * o, 3, 0));
+        ch.append(` ${opSym(op)}${o} → `, h('span', { class: 'st' }, cur + s * o));
+      }
+    }
+  },
+  {
+    id: 'missing', icon: '🔍', title: 'המספר המסתתר', sub: 'חושבים הפוך',
+    async run(L) {
+      await L.say('לפעמים מספר מתחבא בתרגיל! 7 + ? = 10. איזה מספר מסתתר?');
+      const f = tenFrame(Array(7).fill('a'));
+      L.add(h('div', { class: 'frames' }, f));
+      const e = L.eq('7 + <span class="q">?</span> = 10');
+      await L.choose('', 3, [2, 3, 4]);
+      for (let i = 7; i < 10; i++) { setCell(f, i, 'b'); Sound.pop(); await sleep(250); L.check(); }
+      e.innerHTML = '7 + <span class="hl2">3</span> = 10';
+      await L.say('הטריק: חושבים הפוך! 8 + ? = 13 זה כמו לשאול: כמה חסר מ-8 עד 13? או: 13 − 8.');
+      L.clear();
+      const nl = new NumberLine(L.stage, 0, 15); nl.setFrog(8); nl.mark(8); nl.mark(13, 'good');
+      L.eq('8 + <span class="q">?</span> = 13');
+      for (let i = 1; i <= 5; i++) { await L.btn(`🐸 קפיצה ${i}`); await nl.hopTo(8 + i, String(i)); }
+      await L.choose('כמה קפיצות?', 5, [4, 5, 6]);
+      await L.say('ובחיסור: ? − 4 = 6. איזה מספר, אם נוריד ממנו 4, יישאר 6? חושבים הפוך: 6 + 4!');
+      L.clear(); L.eq('<span class="q">?</span> − 4 = 6');
+      await L.choose('6 + 4 = ?', 10, [2, 10, 9]);
+      for (const p of [{ nums: [9, 6], ops: ['+'], miss: 1 }, { nums: [14, 5], ops: ['-'], miss: 0 }, { nums: [12, 4], ops: ['-'], miss: 1 }]) {
+        L.clear();
+        L.add(probEl(p, h('span', { class: 'answer-box' }, '?')));
+        await L.say('מה מסתתר כאן? חשבי הפוך 🔍');
+        await L.choose('', probAnswer(p), choicesFor(probAnswer(p), 3, 0));
+      }
+    }
+  },
+  {
+    id: 'multiply', icon: '✖️', title: 'כפל זה קבוצות', sub: 'קבוצות שוות', show: () => Store.get().settings.ops.includes('×'),
+    async run(L) {
+      await L.say('כפל זה דרך מהירה לחבר קבוצות שוות! יש 3 צלחות, ובכל צלחת 2 עוגיות 🍪');
+      L.add(h('div', { class: 'groups' }, ...[1, 2, 3].map(() => h('div', { class: 'group' }, '🍪🍪'))));
+      const e = L.eq('2 + 2 + 2 = <span class="q">?</span>');
+      await L.choose('כמה עוגיות?', 6, [5, 6, 8]);
+      e.innerHTML = '2 + 2 + 2 = 3 × 2 = <span class="hl">6</span>';
+      await L.say('3 קבוצות של 2 כותבים 3 × 2, וקוראים "שלוש כפול שתיים". שווה 6!');
+      await L.btn('עוד! 🌟');
+      for (const [a, b] of [[4, 2], [2, 5], [3, 3]]) {
+        L.clear();
+        L.add(h('div', { class: 'groups' }, ...Array.from({ length: a }, () => h('div', { class: 'group' }, '⭐'.repeat(b)))));
+        L.eq(`${a} × ${b} = <span class="q">?</span>`);
+        await L.say(`${a} קבוצות, בכל אחת ${b} כוכבים. כמה ביחד?`);
+        await L.choose('', a * b, choicesFor(a * b, 3, 1));
+      }
+      await L.say('טריק: אפשר לספור בקפיצות! 5, 10, 15, 20... ככה סופרים 4 × 5.');
+      L.clear(); L.add(h('div', { class: 'step-chain' }, '5 → 10 → 15 → ', h('span', { class: 'st' }, '?')));
+      await L.choose('4 × 5 = ?', 20, [18, 20, 25]);
+    }
+  },
+  {
+    id: 'divide', icon: '➗', title: 'חילוק זה לחלק בשווה', sub: 'כל אחד מקבל אותו דבר', show: () => Store.get().settings.ops.includes('÷'),
+    async run(L) {
+      await L.say('יש 6 תותים ו-2 חברות. מחלקים בשווה, כל אחת מקבלת אותו מספר. לחצי לחלק!');
+      const plates = [h('div', { class: 'group' }), h('div', { class: 'group' })];
+      const left = L.add(h('div', { class: 'big-num' }, '🍓 × 6'));
+      L.add(h('div', { class: 'groups' }, ...plates));
+      for (let r = 1; r <= 3; r++) { await L.btn(`🍽️ סיבוב ${r}`, 'orange'); plates.forEach(p => p.append('🍓')); Sound.pop(); left.textContent = r < 3 ? `🍓 × ${6 - r * 2}` : '✔'; }
+      L.eq('6 ÷ 2 = <span class="q">?</span>');
+      await L.choose('כמה לכל אחת?', 3, [2, 3, 4]);
+      await L.say('6 ÷ 2 = 3. קוראים "שש חלקי שתיים". חילוק הוא כפל הפוך: 2 × 3 = 6!');
+      for (const [a, b] of [[8, 2], [9, 3], [10, 5]]) {
+        L.clear();
+        L.add(h('div', { class: 'big-num' }, '🍬'.repeat(a)));
+        L.eq(`${a} ÷ ${b} = <span class="q">?</span>`);
+        await L.say(`${a} סוכריות ל-${b} ילדים. כמה כל אחד מקבל? רמז: ${b} כפול כמה זה ${a}?`);
+        await L.choose('', a / b, choicesFor(a / b, 3, 1));
+      }
+    }
+  }
+);

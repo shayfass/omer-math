@@ -28,8 +28,10 @@ const shuffle = arr => {
   return a;
 };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const calc = (a, op, b) => (op === '+' ? a + b : a - b);
-const opSym = op => (op === '-' ? '−' : '+');
+const calc = (a, op, b) => (op === '+' ? a + b : op === '-' ? a - b : op === '×' ? a * b : a / b);
+const opSym = op => ({ '-': '−', '+': '+', '×': '×', '÷': '÷' }[op] || op);
+/* Evaluate a chain left to right: nums [a,b,c], ops ['+','-'] */
+const evalChain = (nums, ops) => ops.reduce((v, op, i) => calc(v, op, nums[i + 1]), nums[0]);
 
 function choicesFor(ans, n = 3, min = 0, max = Infinity) {
   const set = new Set([ans]);
@@ -56,7 +58,7 @@ function numWords(n) {
   if (n === 100) return 'מֵאָה';
   return String(n);
 }
-const opWord = op => (op === '-' ? 'פָּחוֹת' : 'וְעוֹד');
+const opWord = op => ({ '-': 'פָּחוֹת', '+': 'וְעוֹד', '×': 'כָּפוּל', '÷': 'חֶלְקֵי' }[op]);
 const exprWords = (a, op, b) => `${numWords(a)} ${opWord(op)} ${numWords(b)}`;
 
 /* ===== Storage ===== */
@@ -64,7 +66,8 @@ const Store = (() => {
   const KEY = 'numi-math-v1';
   const def = () => ({
     name: '', avatar: '🦄', totalStars: 0, stickers: [], facts: {}, nums: {},
-    settings: { max: 20, ops: ['+', '-'], focus: [], tts: true, sound: true, rate: 0.9 },
+    settings: { max: 20, level: 2, ops: ['+', '-'], focus: [], tts: true, sound: true, rate: 0.9 },
+    helper: { name: 'נומי', color: 'purple', gender: 'f' }, records: {},
     streak: { last: '', count: 0 }, lessons: {}, stories: [], ways: {}, drawings: [],
     solved: 0, correct: 0, days: {}, methods: {}
   });
@@ -75,6 +78,8 @@ const Store = (() => {
       const raw = localStorage.getItem(KEY);
       s = raw ? { ...d, ...JSON.parse(raw) } : d;
       s.settings = { ...d.settings, ...(s.settings || {}) };
+      s.helper = { ...d.helper, ...(s.helper || {}) };
+      if (!raw || !JSON.parse(raw).settings || JSON.parse(raw).settings.level == null) s.settings.level = s.settings.max <= 10 ? 1 : s.settings.max <= 20 ? 2 : 3;
     } catch (e) { s = d; }
     return s;
   }
@@ -169,7 +174,8 @@ const Speech = (() => {
       .replace(/_{2,}/g, ' משהו ')
       .replace(/(\d+)\s*\+\s*(\d+)/g, (m, a, b) => `${numWords(+a)} וְעוֹד ${numWords(+b)}`)
       .replace(/(\d+)\s*[−-]\s*(\d+)/g, (m, a, b) => `${numWords(+a)} פָּחוֹת ${numWords(+b)}`)
-      .replace(/(\d+)\s*×\s*(\d+)/g, (m, a, b) => `${numWords(+a)} כפול ${numWords(+b)}`)
+      .replace(/(\d+)\s*×\s*(\d+)/g, (m, a, b) => `${numWords(+a)} כָּפוּל ${numWords(+b)}`)
+      .replace(/(\d+)\s*÷\s*(\d+)/g, (m, a, b) => `${numWords(+a)} חֶלְקֵי ${numWords(+b)}`)
       .replace(/\s*=\s*\?/g, ' שָׁוֶה?').replace(/=/g, ' שָׁוֶה ')
       .replace(/(^|[\s"(])([בהולמכש])-(?=\d)/g, '$1$2')   // "ל-10" -> "ל10" -> "לעשר"
       .replace(/(\d{1,3})/g, (m, n) => numWords(+n))
@@ -229,7 +235,7 @@ const Speech = (() => {
 
 /* Text that mixes Hebrew with equations: keep each equation left-to-right so "8 + 3 = 11" never shows reversed */
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const MATH_RE = /(?:\d+|\?|_{2,})(?:\s*[+\-−=×]\s*(?:\d+|\?|_{2,}))+/g;
+const MATH_RE = /(?:\d+|\?|_{2,})(?:\s*[+\-−=×÷<>]\s*(?:\d+|\?|_{2,}))+/g;
 function richText(t) { return esc(t).replace(MATH_RE, m => `<bdi dir="ltr" class="math-inline">${m}</bdi>`); }
 
 /* ===== Visual effects ===== */
@@ -260,11 +266,11 @@ function owlSVG(size = 110) {
   return `<svg class="owl" viewBox="0 0 120 130" width="${size}" height="${Math.round(size * 130 / 120)}" aria-hidden="true">
   <ellipse cx="60" cy="124" rx="34" ry="5" fill="rgba(45,34,80,.12)"/>
   <g class="owl-body">
-    <path d="M24 34 L30 8 L46 22 Z" fill="#8e6cff"/><path d="M96 34 L90 8 L74 22 Z" fill="#8e6cff"/>
-    <path d="M20 52 Q20 16 60 16 Q100 16 100 52 L100 90 Q100 118 60 118 Q20 118 20 90 Z" fill="#8e6cff"/>
-    <ellipse cx="60" cy="88" rx="27" ry="25" fill="#e3d9ff"/>
-    <path d="M47 80 q4 4 8 0 M63 80 q4 4 8 0 M51 92 q4 4 8 0 M61 92 q4 4 8 0 M55 103 q4 4 8 0" stroke="#bba8ff" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-    <path d="M20 60 Q4 80 22 102 Z" fill="#7454e6" class="wing-l"/><path d="M100 60 Q116 80 98 102 Z" fill="#7454e6" class="wing-r"/>
+    <path d="M24 34 L30 8 L46 22 Z" fill="var(--owl1)"/><path d="M96 34 L90 8 L74 22 Z" fill="var(--owl1)"/>
+    <path d="M20 52 Q20 16 60 16 Q100 16 100 52 L100 90 Q100 118 60 118 Q20 118 20 90 Z" fill="var(--owl1)"/>
+    <ellipse cx="60" cy="88" rx="27" ry="25" fill="var(--owl3)"/>
+    <path d="M47 80 q4 4 8 0 M63 80 q4 4 8 0 M51 92 q4 4 8 0 M61 92 q4 4 8 0 M55 103 q4 4 8 0" stroke="var(--owl4)" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <path d="M20 60 Q4 80 22 102 Z" fill="var(--owl2)" class="wing-l"/><path d="M100 60 Q116 80 98 102 Z" fill="var(--owl2)" class="wing-r"/>
     <circle cx="42" cy="49" r="17" fill="#fff"/><circle cx="78" cy="49" r="17" fill="#fff"/>
     <g class="owl-eyes"><circle cx="44" cy="51" r="8.5" fill="#2d2250"/><circle cx="80" cy="51" r="8.5" fill="#2d2250"/>
     <circle cx="47" cy="47.5" r="3" fill="#fff"/><circle cx="83" cy="47.5" r="3" fill="#fff"/></g>
@@ -304,15 +310,109 @@ function mascot(text, size = 96) {
 const PRAISE = ['כל הכבוד! 🌟', 'מדהים! 🎉', 'וואו, איזו אלופה! 🏆', 'יפה מאוד! 💜', 'בדיוק! ✨', 'את חושבת נהדר! 🧠', 'נכון! איזה כיף! 🎈', 'מושלם! 🦄', 'יש! הצלחת! 🙌'];
 const ENCOURAGE = ['כמעט! נסי שוב 💪', 'טעויות עוזרות למוח לגדול! 🧠', 'לא נורא, ננסה ביחד 🦉', 'קרוב מאוד! עוד ניסיון 🌈', 'אני בטוחה שתצליחי! 💜'];
 const kidName = () => Store.get().name || 'חמודה';
+const HN = () => (Store.get().helper.name || 'נומי').trim() || 'נומי';
+const G = (male, female) => (Store.get().helper.gender === 'm' ? male : female);
+
+/* ===== Levels (difficulty can be changed at any time) ===== */
+const LEVELS = [
+  { id: 1, icon: '🌱', name: 'קל', desc: 'עד 10', max: 10 },
+  { id: 2, icon: '🌟', name: 'בינוני', desc: 'עד 20, עם מעבר עשרת', max: 20 },
+  { id: 3, icon: '🔥', name: 'מאתגר', desc: 'עד 100, עם המרה ופריטה', max: 100 },
+  { id: 4, icon: '🚀', name: 'אלופה', desc: 'עד 100 + שלושה מספרים ומספר חסר', max: 100 }
+];
+const level = () => Math.min(4, Math.max(1, Store.get().settings.level || 2));
+const levelInfo = () => LEVELS[level() - 1];
+function setLevel(n) {
+  const st = Store.get(); st.settings.level = n; st.settings.max = LEVELS[n - 1].max; Store.save();
+  if (typeof Gen !== 'undefined') Gen.cache = {};
+  document.querySelectorAll('.level-chip').forEach(c => c.textContent = LEVELS[n - 1].icon + ' ' + LEVELS[n - 1].name);
+  document.dispatchEvent(new Event('level-changed'));
+}
+
+/* ===== Helper look (colors of the owl) ===== */
+const OWL_COLORS = {
+  purple: ['#8e6cff', '#7454e6', '#e3d9ff', '#bba8ff'], pink: ['#ff77b4', '#e0559a', '#ffe0ef', '#ffb3d6'],
+  blue: ['#46a8ff', '#2b86e0', '#dcefff', '#a3d2ff'], green: ['#3cc98a', '#24a66c', '#dcf7ea', '#9fe3c2'],
+  orange: ['#ff9d45', '#e57c20', '#ffe9d4', '#ffc794'], teal: ['#2fc4c9', '#1d9fa4', '#d8f6f7', '#94e3e6']
+};
+function applyHelperColor() {
+  const c = OWL_COLORS[Store.get().helper.color] || OWL_COLORS.purple;
+  const r = document.documentElement.style;
+  r.setProperty('--owl1', c[0]); r.setProperty('--owl2', c[1]); r.setProperty('--owl3', c[2]); r.setProperty('--owl4', c[3]);
+}
 
 /* ===== Screens registry + shared top bar ===== */
 const Screens = {};
 function topbar(title, opts = {}) {
   const back = opts.back === undefined ? 'home' : opts.back;
+  const st = Store.get();
+  const chip = opts.level ? h('button', { class: 'level-chip', title: 'רמת קושי', onclick: () => { Sound.click(); levelPicker(); } }, levelInfo().icon + ' ' + levelInfo().name) : null;
   return h('div', { class: 'topbar' },
     back ? h('button', { class: 'icon-btn', title: 'חזרה', onclick: () => { Sound.click(); App.go(back); } }, back === 'home' ? '🏠' : '➡️') : h('span', { style: { width: '54px' } }),
     h('h1', {}, title),
-    h('div', { class: 'chip-stars' }, '⭐', h('span', { class: 'star-count' }, Store.get().totalStars)));
+    chip,
+    h('button', { class: 'icon-btn my-avatar', title: 'הפרופיל שלי', onclick: () => { Sound.click(); profileModal(); } }, st.avatar),
+    h('div', { class: 'chip-stars' }, '⭐', h('span', { class: 'star-count' }, st.totalStars)));
+}
+
+/* ===== Modal helper ===== */
+function modal(...content) {
+  const close = () => { wrap.remove(); };
+  const box = h('div', { class: 'modal-box' }, h('button', { class: 'modal-x', title: 'סגירה', onclick: close }, '✕'), ...content);
+  const wrap = h('div', { class: 'modal', onclick: e => { if (e.target === wrap) close(); } }, box);
+  document.body.append(wrap);
+  return { close, box };
+}
+
+function levelPicker() {
+  const m = modal(h('h2', {}, 'בחרי רמת קושי'),
+    h('p', { class: 'muted center' }, 'אפשר לשנות מתי שרוצים. השינוי מתחיל מהתרגיל הבא.'));
+  LEVELS.forEach(L => m.box.append(h('button', { class: 'level-opt' + (L.id === level() ? ' on' : ''), onclick: () => {
+    setLevel(L.id); Sound.magic(); FX.toast(`${L.icon} רמה: ${L.name} (${L.desc})`); m.close();
+  } }, h('span', { class: 'ic' }, L.icon), h('b', {}, L.name), h('small', {}, L.desc))));
+}
+
+const AVATARS = ['🦄', '🐱', '🦊', '🐼', '🐰', '🦋', '🐬', '👸', '🧚‍♀️', '🐯', '🐨', '🐵', '🐲', '🦖', '🧜‍♀️', '🦸‍♀️', '🐙', '🐧', '🌈', '🚀'];
+const HELPER_NAMES = ['נומי', 'ינשופי', 'פלפלת', 'זוהר', 'קשתית', 'מיצי'];
+
+/* Profile: change my name, my character, and the helper's name and color — from any screen */
+function profileModal() {
+  const st = Store.get();
+  const nameIn = h('input', { class: 'text', value: st.name, maxlength: 14 });
+  const helperIn = h('input', { class: 'text', value: HN(), maxlength: 12 });
+  const av = h('div', { class: 'picker' });
+  AVATARS.forEach(a => av.append(h('button', { class: 'pick' + (a === st.avatar ? ' sel' : ''), onclick: e => {
+    st.avatar = a; Store.save(); [...av.children].forEach(c => c.classList.remove('sel')); e.currentTarget.classList.add('sel');
+    document.querySelectorAll('.my-avatar').forEach(x => x.textContent = a); Sound.pop();
+  } }, a)));
+  const sugg = h('div', { class: 'picker' });
+  HELPER_NAMES.forEach(n => sugg.append(h('button', { class: 'pick small-pick', onclick: () => { helperIn.value = n; saveHelper(); } }, n)));
+  const colors = h('div', { class: 'palette' });
+  Object.entries(OWL_COLORS).forEach(([k, c]) => colors.append(h('button', { class: 'swatch' + (k === st.helper.color ? ' sel' : ''), style: { background: c[0] }, onclick: e => {
+    st.helper.color = k; Store.save(); applyHelperColor(); [...colors.children].forEach(x => x.classList.remove('sel')); e.currentTarget.classList.add('sel'); Sound.pop();
+  } })));
+  const preview = h('div', { class: 'center', html: owlSVG(90) });
+  const genderSeg = h('div', { class: 'seg', style: { marginTop: '8px' } });
+  [['f', 'היא (בת)'], ['m', 'הוא (בן)']].forEach(([g, l]) => genderSeg.append(h('button', { class: st.helper.gender === g ? 'on' : '', onclick: e => {
+    st.helper.gender = g; Store.save(); [...genderSeg.children].forEach(c => c.classList.remove('on')); e.currentTarget.classList.add('on'); Sound.click();
+  } }, l)));
+  function saveHelper() {
+    const v = helperIn.value.trim(); if (!v) return;
+    st.helper.name = v; Store.save();
+    document.querySelectorAll('.helper-name').forEach(x => x.textContent = v);
+  }
+  helperIn.addEventListener('input', saveHelper);
+  nameIn.addEventListener('input', () => { const v = nameIn.value.trim(); if (v) { st.name = v; Store.save(); document.querySelectorAll('.kid-name').forEach(x => x.textContent = v); } });
+  const m = modal(
+    h('h2', {}, '✨ הפרופיל שלי'),
+    h('div', { class: 'prof-sec' }, h('b', {}, 'השם שלי'), nameIn),
+    h('div', { class: 'prof-sec' }, h('b', {}, 'הדמות שלי'), av),
+    h('div', { class: 'prof-sec' }, h('b', {}, 'החבר/ה שעוזר/ת לי'), preview,
+      h('div', { class: 'muted' }, 'איך קוראים לו/לה?'), helperIn, sugg, genderSeg,
+      h('div', { class: 'muted', style: { marginTop: '8px' } }, 'איזה צבע?'), colors),
+    h('div', { class: 'btn-row' }, h('button', { class: 'btn green', onclick: () => {
+      m.close(); Speech.say(`שלום ${kidName()}! אני ${HN()}!`);
+    } }, 'שמירה 👍')));
 }
 
 /* Help for parents when the device has no Hebrew voice */

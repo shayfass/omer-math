@@ -159,6 +159,17 @@ const METHOD_INFO = {
   back: { icon: '🐸', label: 'קופצים אחורה' },
   countup: { icon: '🪜', label: 'סופרים קדימה' },
   thru10: { icon: '🔟', label: 'חיסור דרך 10' },
+  tensjump: { icon: '🦘', label: 'קפיצות של 10' },
+  line10: { icon: '🦘', label: 'קופצים בעשרות' },
+  groups: { icon: '🧺', label: 'קבוצות שוות' },
+  skip: { icon: '🐰', label: 'ספירה בקפיצות' },
+  array: { icon: '🟦', label: 'שורות וטורים' },
+  swap: { icon: '🔄', label: 'הופכים את הסדר' },
+  share: { icon: '🍪', label: 'מחלקים בשווה' },
+  skipdiv: { icon: '🐰', label: 'כמה קפיצות?' },
+  inverse: { icon: '✖️', label: 'חושבים בכפל' },
+  backwards: { icon: '🔍', label: 'חושבים הפוך' },
+  steps: { icon: '🪜', label: 'צעד אחרי צעד' },
   crossout: { icon: '❌', label: 'מוחקים חפצים' }
 };
 
@@ -166,20 +177,40 @@ function methodsFor(a, op, b) {
   const m = []; const res = calc(a, op, b);
   if (op === '+') {
     const big = Math.max(a, b), small = Math.min(a, b);
+    if (res > 20) {
+      if (small >= 10) m.push('tensjump');
+      m.push('tens');
+      if (small < 10) m.push('line');
+      if (small >= 10) m.push('line10');
+      return m;
+    }
     if (big < 10 && res > 10) m.push('make10');
     if (Math.abs(a - b) <= 1 && small > 0 && big <= 10) m.push('doubles');
-    if (res <= 20) m.push('line');
-    if (a >= 10 && b >= 10 || res > 20) m.push('tens');
-    if (res <= 20) m.push('frames');
+    m.push('line');
+    if (a >= 10 && b >= 10) m.push('tens');
+    m.push('frames');
     if (res <= 12) m.push('objects');
-    if (big >= 10 && small < 10 && res <= 20 && !m.includes('tens')) m.push('tens');
+    if (big >= 10 && small < 10 && !m.includes('tens')) m.push('tens');
     if (a === b && m.includes('doubles')) { m.splice(m.indexOf('doubles'), 1); m.unshift('doubles'); }
-  } else {
-    if (a <= 20 && b > 0 && b >= a / 2) m.push('countup');
-    if (a > 10 && a <= 20 && res < 10 && b > a - 10) m.push('thru10');
-    if (a <= 20) m.push('back');
+  } else if (op === '-') {
+    if (a > 20) {
+      if (b >= 10) m.push('tensjump');
+      if (b > 0 && res <= 15) m.push('countup');
+      if (b < 10) m.push('back');
+      if (a % 10 >= b % 10) m.push('tens');
+      if (b >= 10 && !m.includes('countup')) m.push('line10');
+      return m;
+    }
+    if (b > 0 && b >= a / 2) m.push('countup');
+    if (a > 10 && res < 10 && b > a - 10) m.push('thru10');
+    m.push('back');
     if (a <= 15) m.push('crossout');
-    if (a > 20 || (a >= 10 && b >= 10)) m.push('tens');
+    if (a >= 10 && b >= 10) m.push('tens');
+  } else if (op === '×') {
+    m.push('groups', 'skip', 'array');
+    if (a !== b) m.push('swap');
+  } else {
+    m.push('share', 'skipdiv', 'inverse');
   }
   return m;
 }
@@ -189,8 +220,9 @@ const Methods = {
   line(stage, a, op, b, ui) {
     const big = Math.max(a, b), small = Math.min(a, b), res = a + b;
     const max = Math.max(10, Math.ceil((res + 1) / 5) * 5);
+    const min = big > 20 ? Math.floor(big / 5) * 5 - 5 : 0;
     ui.explain(`מתחילים מהמספר הגדול — ${big}, וקופצים ${small} קפיצות קדימה. לחצי על הכפתור וספרי בקול!`);
-    const nl = new NumberLine(stage, 0, max);
+    const nl = new NumberLine(stage, min, max);
     nl.setFrog(big); nl.mark(big);
     let hops = 0;
     const btn = h('button', { class: 'btn green' }, '🐸 קפיצה!');
@@ -309,7 +341,8 @@ const Methods = {
   back(stage, a, op, b, ui) {
     const max = Math.max(10, Math.ceil((a + 1) / 5) * 5);
     ui.explain(`מתחילים ב-${a} וקופצים ${b} קפיצות אחורה. לחצי וספרי!`);
-    const nl = new NumberLine(stage, 0, max);
+    const lo = a - b, min = lo > 20 ? Math.floor(lo / 5) * 5 - 5 : 0;
+    const nl = new NumberLine(stage, min, max);
     nl.setFrog(a); nl.mark(a);
     let hops = 0;
     const btn = h('button', { class: 'btn blue' }, '🐸 קפיצה אחורה');
@@ -329,7 +362,8 @@ const Methods = {
   countup(stage, a, op, b, ui) {
     const max = Math.max(10, Math.ceil((a + 1) / 5) * 5);
     ui.explain(`טריק! במקום להוריד, נשאל: כמה צריך להוסיף ל-${b} כדי להגיע ל-${a}? הצפרדע מתחילה ב-${b}. ספרי את הקפיצות!`);
-    const nl = new NumberLine(stage, 0, max);
+    const min = b > 20 ? Math.floor(b / 5) * 5 - 5 : 0;
+    const nl = new NumberLine(stage, min, max);
     nl.setFrog(b); nl.mark(b); nl.mark(a, 'good');
     let hops = 0;
     const counter = h('div', { class: 'explain' }, 'קפיצות: 0');
@@ -382,5 +416,170 @@ const Methods = {
       status.textContent = `מחקת ${crossed} מתוך ${b}`;
       if (crossed === b) ui.explain('יופי! עכשיו ספרי את מה שנשאר (בלי ה-✕). זו התשובה! 🌟');
     });
+  }
+};
+
+
+/* ===== Methods for big numbers, multiplication and division ===== */
+Object.assign(Methods, {
+  /* 47 + 25: jump by tens, then by ones */
+  tensjump(stage, a, op, b, ui) {
+    const tens = Math.floor(b / 10), ones = b % 10, sign = op === '+' ? 1 : -1, s = op === '+' ? '+' : '−';
+    ui.explain(`מפרקים את ${b} ל-${tens * 10} ו-${ones}. קודם קופצים ${tens} קפיצות של 10, ואחר כך עוד ${ones}.`);
+    const chain = h('div', { class: 'step-chain' }, h('span', { class: 'st' }, a));
+    stage.append(chain);
+    let cur = a, k = 0;
+    const btn = h('button', { class: 'btn green' }, `🦘 קפיצה של ${s}10`);
+    btn.onclick = () => {
+      Sound.hop();
+      if (k < tens) {
+        cur += sign * 10; k++;
+        chain.append(` ${s}10 → `, h('span', { class: 'st' }, cur));
+        Speech.say(numWords(cur));
+        if (k === tens) btn.textContent = ones ? `🐸 עכשיו ${s}${ones}` : '🎯 סיימנו!';
+      } else {
+        btn.remove();
+        if (ones) { chain.append(` ${s}${ones} → `, h('span', { class: 'st' }, '?')); ui.explain(`עכשיו רק ${cur} ${s} ${ones}. כמה זה? 🤔`); }
+        else ui.explain(`הגענו ל-${cur}! זו התשובה 🎯`);
+      }
+    };
+    stage.append(h('div', { class: 'btn-row' }, btn));
+  },
+  /* 30 + 40 or 70 − 30: count in tens like small numbers */
+  line10(stage, a, op, b, ui) {
+    const s = op === '+' ? '+' : '−';
+    const at = Math.floor(a / 10), bt = Math.floor(b / 10), ao = a % 10, bo = b % 10;
+    ui.explain(`טריק: ${a} זה ${at} עשרות ו-${ao} אחדות, ${b} זה ${bt} עשרות ו-${bo} אחדות. מחשבים עשרות עם עשרות, ואחדות עם אחדות.`);
+    stage.append(eqLine(`עשרות: ${at} ${s} ${bt} = <span class="q">?</span> עשרות`));
+    stage.append(eqLine(`אחדות: ${ao} ${s} ${bo} = <span class="q">?</span>`));
+    if (op === '-' && ao < bo) stage.append(h('div', { class: 'explain' }, `אין מספיק אחדות (${ao} פחות ${bo})? פורטים עשרת אחת ל-10 אחדות: אז יש ${ao + 10} אחדות ועשרת אחת פחות.`));
+    if (op === '+' && ao + bo >= 10) stage.append(h('div', { class: 'explain' }, `האחדות יצאו ${ao + bo}, יותר מ-10! מעבירים 10 מהן לעוד עשרת אחת.`));
+  },
+  /* a × b as a groups of b */
+  groups(stage, a, op, b, ui) {
+    const e = pick(OBJ_SETS);
+    ui.explain(`${a} × ${b} זה ${a} קבוצות, ובכל קבוצה ${b} ${e}. כמה יש בסך הכל?`);
+    const g = h('div', { class: 'groups' });
+    for (let i = 0; i < a; i++) g.append(h('div', { class: 'group' }, e.repeat(b)));
+    stage.append(g);
+    if (a <= 10) stage.append(eqLine(Array(a).fill(b).join(' + ') + ' = <span class="q">?</span>'));
+  },
+  /* skip counting: b, 2b, 3b ... */
+  skip(stage, a, op, b, ui) {
+    ui.explain(`סופרים בקפיצות של ${b}, ${a} פעמים. לחצי על הארנב בכל קפיצה!`);
+    const chain = h('div', { class: 'step-chain' }, h('span', { class: 'st' }, 0));
+    stage.append(chain);
+    let k = 0;
+    const btn = h('button', { class: 'btn green' }, `🐰 קפיצה של ${b}`);
+    btn.onclick = () => {
+      k++; Sound.hop();
+      if (k < a) { chain.append(' → ', h('span', { class: 'st' }, k * b)); Speech.say(numWords(k * b)); btn.textContent = `🐰 קפיצה ${k + 1} מתוך ${a}`; }
+      else { chain.append(' → ', h('span', { class: 'st' }, '?')); btn.remove(); ui.explain(`זו הקפיצה האחרונה: ${(a - 1) * b} ועוד ${b}. לאן הארנב הגיע? 🎯`); }
+    };
+    stage.append(h('div', { class: 'btn-row' }, btn));
+  },
+  /* rows × columns */
+  array(stage, a, op, b, ui) {
+    ui.explain(`${a} שורות, ובכל שורה ${b} נקודות. אפשר לספור שורה אחרי שורה: ${b}, ${b * 2}...`);
+    const arr = h('div', { class: 'array', style: { gridTemplateColumns: `repeat(${b}, 22px)` } });
+    for (let i = 0; i < a * b; i++) arr.append(h('div', { class: 'dot ' + (Math.floor(i / b) % 2 ? 'b' : 'a') }));
+    stage.append(h('div', { class: 'center' }, arr));
+  },
+  swap(stage, a, op, b, ui) {
+    const lo = Math.min(a, b), hi = Math.max(a, b);
+    ui.explain(`בכפל אפשר להפוך את הסדר: ${a} × ${b} זה בדיוק כמו ${b} × ${a}. לפעמים צד אחד קל יותר! למשל ${hi} קבוצות של ${lo}.`);
+    stage.append(eqLine(`${a} × ${b} = ${b} × ${a} = <span class="q">?</span>`));
+  },
+  /* a ÷ b: share a things between b plates */
+  share(stage, a, op, b, ui) {
+    const e = pick(['🍪', '🍓', '🍬', '⭐', '🍎']);
+    ui.explain(`יש ${a} ${e} ו-${b} צלחות. מחלקים בשווה: בכל לחיצה כל צלחת מקבלת אחד. כמה יהיו בכל צלחת?`);
+    const left = h('div', { class: 'big-num' }, `${e} × ${a}`);
+    const plates = h('div', { class: 'groups' });
+    const pl = [];
+    for (let i = 0; i < b; i++) { const p = h('div', { class: 'group' }); pl.push(p); plates.append(p); }
+    stage.append(left, plates);
+    let remaining = a;
+    const btn = h('button', { class: 'btn orange' }, '🍽️ לחלק סיבוב');
+    btn.onclick = () => {
+      pl.forEach(p => p.append(e)); remaining -= b; Sound.pop();
+      left.textContent = remaining ? `${e} × ${remaining}` : '✔';
+      if (remaining <= 0) { btn.remove(); ui.explain('חילקנו הכל! ספרי כמה יש בצלחת אחת. זו התשובה 🎯'); }
+    };
+    stage.append(h('div', { class: 'btn-row' }, btn));
+  },
+  /* how many jumps of b reach a */
+  skipdiv(stage, a, op, b, ui) {
+    ui.explain(`כמה קפיצות של ${b} צריך כדי להגיע ל-${a}? לחצי על הארנב וספרי את הקפיצות.`);
+    const chain = h('div', { class: 'step-chain' }, h('span', { class: 'st' }, 0));
+    const counter = h('div', { class: 'explain' }, 'קפיצות: 0');
+    stage.append(chain, counter);
+    let k = 0;
+    const btn = h('button', { class: 'btn green' }, `🐰 קפיצה של ${b}`);
+    btn.onclick = () => {
+      k++; Sound.hop(); chain.append(' → ', h('span', { class: 'st' }, k * b)); counter.textContent = `קפיצות: ${k}`;
+      if (k * b >= a) { btn.remove(); ui.explain(`הגענו ל-${a}! כמה קפיצות היו? זו התשובה 🎯`); }
+    };
+    stage.append(h('div', { class: 'btn-row' }, btn));
+  },
+  inverse(stage, a, op, b, ui) {
+    ui.explain(`חילוק הוא כפל הפוך! ${a} ÷ ${b} = ? זה כמו לשאול: ${b} כפול כמה שווה ${a}?`);
+    stage.append(eqLine(`${b} × <span class="q">?</span> = ${a}`));
+    const row = h('div', { class: 'step-chain' });
+    for (let i = 1; i <= 10 && b * i <= a + b * 2; i++) row.append(h('span', { class: 'st' }, `${b}×${i}=${b * i}`), ' ');
+    stage.append(h('div', { class: 'explain' }, 'רמז: לוח הכפל של ' + b), row);
+  }
+});
+
+/* ===== Methods for whole problems (missing number, three numbers) ===== */
+const PMETHODS = {
+  backwards(stage, p, ui) {
+    const [a, b] = p.nums, op = p.ops[0], r = probValue(p), missFirst = p.miss === 0;
+    let text, eq, range = null;
+    if (op === '+') {
+      const known = missFirst ? b : a;
+      text = `מה מסתתר? חושבים הפוך: כמה צריך להוסיף ל-${known} כדי להגיע ל-${r}? אפשר גם לחשב ${r} − ${known}.`;
+      eq = `${r} − ${known} = <span class="q">?</span>`; range = [known, r];
+    } else if (op === '-') {
+      if (missFirst) { text = `איזה מספר, אם נוריד ממנו ${b}, יישאר ${r}? חושבים הפוך: ${r} + ${b}.`; eq = `${r} + ${b} = <span class="q">?</span>`; }
+      else { text = `${a} פחות כמה נותן ${r}? כמה יש מ-${r} עד ${a}?`; eq = `${a} − ${r} = <span class="q">?</span>`; range = [r, a]; }
+    } else if (op === '×') {
+      const known = missFirst ? b : a;
+      text = `${known} כפול כמה שווה ${r}? סופרים בקפיצות של ${known} עד שמגיעים ל-${r}.`;
+      eq = `${r} ÷ ${known} = <span class="q">?</span>`;
+    } else {
+      if (missFirst) { text = `איזה מספר מחלקים ל-${b} ויוצא ${r}? חושבים הפוך: ${r} × ${b}.`; eq = `${r} × ${b} = <span class="q">?</span>`; }
+      else { text = `לכמה מחלקים את ${a} כדי לקבל ${r}? ${r} כפול כמה זה ${a}?`; eq = `${a} ÷ ${r} = <span class="q">?</span>`; }
+    }
+    ui.explain(text);
+    stage.append(eqLine(eq));
+    if (range && range[1] - range[0] <= 20 && range[1] - range[0] > 0) {
+      const [lo, hi] = range;
+      const min = lo > 20 ? Math.floor(lo / 5) * 5 : 0, max = Math.max(10, Math.ceil((hi + 1) / 5) * 5);
+      const nl = new NumberLine(stage, min, max);
+      nl.setFrog(lo); nl.mark(lo); nl.mark(hi, 'good');
+      let hops = 0;
+      const btn = h('button', { class: 'btn green' }, '🐸 קפיצה');
+      btn.onclick = async () => {
+        if (lo + hops >= hi) return;
+        btn.disabled = true; hops++; await nl.hopTo(lo + hops, String(hops)); btn.disabled = false;
+        if (lo + hops >= hi) { btn.remove(); ui.explain('כמה קפיצות קפצנו? זה המספר שהסתתר! 🔍'); }
+      };
+      stage.append(h('div', { class: 'btn-row' }, btn));
+    }
+  },
+  steps(stage, p, ui) {
+    const [a, b, c] = p.nums, [o1, o2] = p.ops, v1 = calc(a, o1, b);
+    ui.explain(`פותרים צעד אחרי צעד, לפי הסדר. קודם ${a} ${opSym(o1)} ${b}, ואחר כך ממשיכים.`);
+    const e1 = eqLine(`צעד 1: ${a} ${opSym(o1)} ${b} = <span class="q">?</span>`);
+    stage.append(e1);
+    const btn = h('button', { class: 'btn blue' }, '👀 הראי לי את צעד 1');
+    btn.onclick = () => {
+      btn.remove(); Sound.magic();
+      e1.innerHTML = `צעד 1: ${a} ${opSym(o1)} ${b} = <span class="hl">${v1}</span>`;
+      stage.append(eqLine(`צעד 2: ${v1} ${opSym(o2)} ${c} = <span class="q">?</span>`));
+      ui.explain(`יצא ${v1}. עכשיו צעד 2: ${v1} ${opSym(o2)} ${c}. כמה זה?`);
+    };
+    stage.append(h('div', { class: 'btn-row' }, btn));
   }
 };

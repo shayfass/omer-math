@@ -2,22 +2,30 @@
 /* ===== Games: balloons (number bonds), frog jumps, memory, "Is Numi right?" ===== */
 
 Screens.games = root => {
-  root.append(topbar('משחקים 🎮'));
-  root.append(mascot('בחרי משחק! בכל משחק מרוויחים כוכבים ⭐').el);
+  root.append(topbar('משחקים 🎮', { level: true }));
+  root.append(mascot('בחרי משחק! בכל משחק מרוויחים כוכבים ⭐ רוצה יותר קשה? לחצי על הרמה למעלה ☝️').el);
   const g = h('div', { class: 'grid' });
-  const card = (scr, emoji, title, sub, cls) => h('button', { class: 'card ' + cls, onclick: () => App.go(scr) },
+  const card = (scr, emoji, title, sub, cls, badge) => h('button', { class: 'card ' + cls, onclick: () => App.go(scr) },
+    badge ? h('span', { class: 'badge new' }, badge) : null,
     h('div', { class: 'emoji' }, emoji), h('div', { class: 'title' }, title), h('div', { class: 'sub' }, sub));
   g.append(
+    card('board', '🎲', 'מסלול המטמון', 'קובייה, תרגיל, ומתקדמים לאוצר', 'c-yellow', 'חדש'),
+    card('train', '🚂', 'רכבת המספרים', 'פלוס ומינוס ברצף', 'c-blue', 'חדש'),
+    card('shop', '🍭', 'חנות הממתקים', 'מחירים ועודף', 'c-pink', 'חדש'),
+    card('race', '⏱️', 'מרוץ 60 שניות', 'לשבור את השיא שלך', 'c-orange', 'חדש'),
+    card('balance', '⚖️', 'המאזניים', 'איזה צד גדול יותר?', 'c-purple', 'חדש'),
+    card('sign', '❓', 'הסימן החסר', 'פלוס או מינוס?', 'c-green', 'חדש'),
+    card('hiding', '🔍', 'מי מתחבא?', 'מוצאים את המספר החסר', 'c-blue', 'חדש'),
     card('balloons', '🎈', 'בלונים של חברים', 'מי משלים למספר הקסם?', 'c-blue'),
     card('frog', '🐸', 'לאן הצפרדע תקפוץ?', 'ניחוש על ציר המספרים', 'c-green'),
     card('memory', '🃏', 'משחק זיכרון', 'מוצאים תרגיל ותשובה', 'c-purple'),
-    card('numiWrong', '🤔', 'נומי מתבלבלת', 'האם נומי צדקה?', 'c-orange'));
+    card('numiWrong', '🤔', `${HN()} ${G('מתבלבל', 'מתבלבלת')}`, `האם ${HN()} ${G('צדק', 'צדקה')}?`, 'c-orange'));
   root.append(g);
 };
 
 /* ---------- Balloons: number bonds to a target ---------- */
 Screens.balloons = (root, target = 10) => {
-  root.append(topbar('בלונים של חברים 🎈', { back: 'games' }));
+  root.append(topbar('בלונים של חברים 🎈', { back: 'games', level: true }));
   const m = mascot(`מספר הקסם הוא ${target}! על כל בלון יש מספר. מי החבר שלו שיחד הם ${target}?`);
   root.append(m.el);
   const tchips = h('div', { class: 'btn-row' });
@@ -83,7 +91,7 @@ Screens.balloons = (root, target = 10) => {
 
 /* ---------- Frog: predict where the frog lands ---------- */
 Screens.frog = root => {
-  root.append(topbar('לאן הצפרדע תקפוץ? 🐸', { back: 'games' }));
+  root.append(topbar('לאן הצפרדע תקפוץ? 🐸', { back: 'games', level: true }));
   const m = mascot('קופי עומדת לקפוץ! לחצי על המספר שבו לדעתך היא תנחת 🎯');
   root.append(m.el);
   const panel = h('div', { class: 'panel' });
@@ -94,14 +102,15 @@ Screens.frog = root => {
     if (round >= R) return end();
     round++;
     panel.innerHTML = '';
-    const op = Math.random() < 0.6 ? '+' : '-';
-    const b = rand(1, 5);
-    const a = op === '+' ? rand(0, 20 - b) : rand(b, 20);
+    const op = Math.random() < 0.5 ? '+' : '-';
+    const top = level() === 1 ? 10 : 20;
+    const b = level() === 1 ? rand(1, 4) : level() === 2 ? rand(2, 7) : rand(4, 9);
+    const a = op === '+' ? rand(0, top - b) : rand(b, top);
     const res = calc(a, op, b);
     panel.append(h('div', { class: 'progress' }, Array.from({ length: R }, (_, i) => h('i', { class: i < round - 1 ? 'done' : i === round - 1 ? 'cur' : '' }))));
     panel.append(eqLine(`${a} ${opSym(op)} ${b} = <span class="q">?</span>`));
     panel.append(h('div', { class: 'center muted' }, op === '+' ? `קופי ב-${a} ותקפוץ ${b} קדימה` : `קופי ב-${a} ותקפוץ ${b} אחורה`));
-    const nl = new NumberLine(panel, 0, 20, { step: 40 });
+    const nl = new NumberLine(panel, 0, level() === 1 ? 10 : 20, { step: 40 });
     nl.setFrog(a); nl.mark(a);
     Speech.say(`קופי ב${numWords(a)}. ${op === '+' ? 'קופצת קדימה' : 'קופצת אחורה'} ${numWords(b)}. איפה היא תנחת?`);
     let locked = false;
@@ -134,16 +143,14 @@ Screens.frog = root => {
 
 /* ---------- Memory: match problem cards with answer cards ---------- */
 Screens.memory = root => {
-  root.append(topbar('משחק זיכרון 🃏', { back: 'games' }));
+  root.append(topbar('משחק זיכרון 🃏', { back: 'games', level: true }));
   const m = mascot('הפכי שני קלפים. אם התרגיל והתשובה מתאימים — זה זוג! 🧠');
   root.append(m.el);
   const st = Store.get();
-  const max = Math.min(20, st.settings.max);
   const used = new Set(); const pairs = [];
   let guard = 0;
   while (pairs.length < 6 && guard++ < 500) {
-    const op = st.settings.ops.includes('-') && Math.random() < 0.4 ? '-' : '+';
-    const a = rand(1, max - 1), b = op === '+' ? rand(1, max - a) : rand(1, a);
+    const [a, op, b] = Gen.next('mix');
     const r = calc(a, op, b);
     if (used.has(r)) continue; used.add(r);
     pairs.push({ q: `${a}${opSym(op)}${b}`, r });
@@ -187,8 +194,8 @@ Screens.memory = root => {
 
 /* ---------- Is Numi right? The child becomes the teacher ---------- */
 Screens.numiWrong = root => {
-  root.append(topbar('נומי מתבלבלת 🤔', { back: 'games' }));
-  const m = mascot('היום את המורה! נומי פתרה תרגילים, אבל לפעמים היא מתבלבלת. בדקי אותה!');
+  root.append(topbar(`${HN()} ${G('מתבלבל', 'מתבלבלת')} 🤔`, { back: 'games', level: true }));
+  const m = mascot(`היום את המורה! ${HN()} ${G('פתר', 'פתרה')} תרגילים, אבל לפעמים ${G('מתבלבל', 'מתבלבלת')}. בדקי!`);
   root.append(m.el);
   const panel = h('div', { class: 'panel center' });
   root.append(panel);
@@ -198,16 +205,16 @@ Screens.numiWrong = root => {
     if (round >= R) return end();
     round++;
     panel.innerHTML = '';
-    const p = Gen.next(st.settings.ops.length > 1 ? 'mix' : (st.settings.ops[0] === '-' ? 'sub' : 'add'), []);
+    const p = Gen.next('mix', []);
     const [a, op, b] = p; const right = calc(a, op, b);
     const isRight = Math.random() < 0.45;
     let shown = right;
     if (!isRight) { do { shown = right + pick([-2, -1, 1, 2, 10, -10]); } while (shown < 0 || shown === right); }
     panel.append(h('div', { class: 'progress' }, Array.from({ length: R }, (_, i) => h('i', { class: i < round - 1 ? 'done' : i === round - 1 ? 'cur' : '' }))));
-    panel.append(h('div', { class: 'muted', style: { fontSize: '20px' } }, '🦉 נומי כתבה:'));
+    panel.append(h('div', { class: 'muted', style: { fontSize: '20px' } }, `🦉 ${HN()} ${G('כתב', 'כתבה')}:`));
     const box = h('span', { class: 'answer-box' }, shown);
     panel.append(h('div', { class: 'problem' }, h('span', {}, a), h('span', { class: 'op' }, opSym(op)), h('span', {}, b), h('span', { class: 'eq' }, '='), box));
-    Speech.say(`נומי כתבה: ${exprWords(a, op, b)} שווה ${numWords(shown)}. היא צדקה?`);
+    Speech.say(`${HN()} ${G('כתב', 'כתבה')}: ${exprWords(a, op, b)} שווה ${numWords(shown)}. זה נכון?`);
     const row = h('div', { class: 'btn-row' });
     const yes = h('button', { class: 'btn green big' }, '✔ נכון');
     const no = h('button', { class: 'btn pink big' }, '✘ טעות');
@@ -215,13 +222,13 @@ Screens.numiWrong = root => {
     const after = () => panel.append(h('div', { class: 'btn-row' }, h('button', { class: 'btn big', onclick: next }, round >= R ? '🏁 סיום' : 'הבא ⬅')));
     yes.onclick = () => {
       row.remove();
-      if (isRight) { good++; Sound.correct(); box.classList.add('ok'); Store.addStars(1, box); m.say('נכון! נומי צדקה הפעם 🦉✨'); after(); }
-      else { Sound.wrong(); m.say(`אופס, נומי טעתה! ${a} ${opSym(op)} ${b} לא שווה ${shown}. מה התשובה הנכונה?`); fix(); }
+      if (isRight) { good++; Sound.correct(); box.classList.add('ok'); Store.addStars(1, box); m.say(`נכון! ${HN()} ${G('צדק', 'צדקה')} הפעם 🦉✨`); after(); }
+      else { Sound.wrong(); m.say(`אופס, ${HN()} ${G('טעה', 'טעתה')}! ${a} ${opSym(op)} ${b} לא שווה ${shown}. מה התשובה הנכונה?`); fix(); }
     };
     no.onclick = () => {
       row.remove();
       if (!isRight) { Sound.correct(); m.say('תפסת אותה! 🕵️‍♀️ ומה התשובה הנכונה?'); fix(true); }
-      else { Sound.wrong(); box.classList.add('ok'); m.say(`דווקא הפעם נומי צדקה: ${a} ${opSym(op)} ${b} = ${right}. נבדוק ביחד בפעם הבאה 💜`); after(); }
+      else { Sound.wrong(); box.classList.add('ok'); m.say(`דווקא הפעם ${HN()} ${G('צדק', 'צדקה')}: ${a} ${opSym(op)} ${b} = ${right}. נבדוק ביחד בפעם הבאה 💜`); after(); }
     };
     function fix(caught) {
       const r = h('div', { class: 'choices' });
@@ -230,7 +237,7 @@ Screens.numiWrong = root => {
         c.onclick = () => {
           if (o === right) {
             c.classList.add('right'); Sound.correct(); box.textContent = right; box.className = 'answer-box ok';
-            if (caught) { good++; Store.addStars(2, c); m.say('את מורה מעולה! תיקנת את נומי ⭐⭐'); } else m.say('יופי! עכשיו נומי יודעת 🦉');
+            if (caught) { good++; Store.addStars(2, c); m.say(`את מורה מעולה! תיקנת את ${HN()} ⭐⭐`); } else m.say(`יופי! עכשיו ${HN()} ${G('יודע', 'יודעת')} 🦉`);
             r.remove(); after();
           } else { c.classList.add('wrong'); Sound.wrong(); setTimeout(() => c.classList.remove('wrong'), 500); }
         };
@@ -241,7 +248,7 @@ Screens.numiWrong = root => {
   }
   function end() {
     FX.confetti(); Sound.win(); m.happy();
-    m.say(`בדקת ${R} תרגילים וצדקת ב-${good}! נומי אומרת תודה למורה ${kidName()} 🍎`);
+    m.say(`בדקת ${R} תרגילים וצדקת ב-${good}! ${HN()} ${G('אומר', 'אומרת')} תודה למורה ${kidName()} 🍎`);
     panel.innerHTML = '';
     panel.append(h('div', { class: 'celebrate' }, h('div', { class: 'big' }, '👩‍🏫🦉'),
       h('div', { class: 'btn-row' },
