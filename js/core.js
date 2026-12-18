@@ -160,7 +160,6 @@ const Speech = (() => {
     if (vs.length) loaded = true;
     const he = vs.filter(v => /^(he|iw)/i.test(v.lang || ''));
     voice = he.sort((a, b) => score(b) - score(a))[0] || null;
-    document.documentElement.classList.toggle('no-voice', loaded && !voice);
     document.dispatchEvent(new Event('voices-ready'));
   }
   if (ok) { pickVoice(); speechSynthesis.addEventListener ? speechSynthesis.addEventListener('voiceschanged', pickVoice) : (speechSynthesis.onvoiceschanged = pickVoice); setTimeout(pickVoice, 1200); }
@@ -192,24 +191,32 @@ const Speech = (() => {
   }
   function say(text) {
     const st = Store.get().settings;
-    if (!ok || !st.tts || !voice) return; // never read Hebrew with a non-Hebrew voice (sounds like gibberish)
+    if (!ok || !st.tts) return;
     try {
-      clearTimeout(timer);
+      if (!voice) pickVoice();
       speechSynthesis.cancel();
-      const parts = chunks(clean(text));
-      timer = setTimeout(() => {
-        for (const p of parts) {
-          const u = new SpeechSynthesisUtterance(p);
-          u.voice = voice; u.lang = voice.lang;
-          u.rate = st.rate || 0.85; u.pitch = 1.05;
-          speechSynthesis.speak(u);
-        }
-      }, 120);
+      if (speechSynthesis.paused) speechSynthesis.resume();
+      // Speak synchronously: iPad/iPhone only allow speech that starts directly from a tap
+      for (const p of chunks(clean(text))) {
+        const u = new SpeechSynthesisUtterance(p);
+        u.lang = voice ? voice.lang : 'he-IL';   // some phones list no voices but still speak Hebrew by language
+        if (voice) u.voice = voice;
+        u.rate = st.rate || 0.85; u.pitch = 1.05;
+        speechSynthesis.speak(u);
+      }
     } catch (e) { /* ignore */ }
+  }
+  // iOS/Safari: unlock speech on the first tap anywhere
+  if (ok) {
+    const unlock = () => {
+      try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'he-IL'; speechSynthesis.speak(u); } catch (e) { }
+      window.removeEventListener('pointerdown', unlock, true);
+    };
+    window.addEventListener('pointerdown', unlock, true);
   }
   return {
     say, clean,
-    stop() { clearTimeout(timer); if (ok) try { speechSynthesis.cancel(); } catch (e) { } },
+    stop() { if (ok) try { speechSynthesis.cancel(); } catch (e) { } },
     hasHebrew: () => !!voice, loaded: () => loaded, voiceName: () => (voice ? voice.name : ''), supported: ok
   };
 })();
@@ -305,7 +312,7 @@ function topbar(title, opts = {}) {
 /* Help for parents when the device has no Hebrew voice */
 function voiceHelp(open) {
   return h('details', { class: 'voice-note', open: open || null },
-    h('summary', {}, '🔇 במכשיר הזה אין קול בעברית, ולכן נומי לא מקריאה. איך מתקינים? (להורים)'),
+    h('summary', {}, '🔇 לא מצאתי במכשיר קול בעברית, אז ייתכן שההקראה לא תישמע טוב. איך מתקינים? (להורים)'),
     h('ul', {},
       h('li', {}, 'אייפד / אייפון: הגדרות ← נגישות ← תוכן מוקרא ← קולות ← עברית ← להוריד את "כרמית".'),
       h('li', {}, 'אנדרואיד: הגדרות ← נגישות (או ניהול כללי) ← פלט המרת טקסט לדיבור ← מנוע Google ← התקנת נתוני קול ← עברית.'),
