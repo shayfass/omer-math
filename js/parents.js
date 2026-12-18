@@ -88,7 +88,7 @@ Screens.parents = root => {
       h('p', { class: 'muted', style: { margin: 0 } }, 'סמנו מספרים — הם יופיעו יותר באימון ובמצב "המספרים המאתגרים שלי". האפליקציה גם מזהה בעצמה תרגילים שהיו קשים.'),
       focus),
     h('div', { class: 'row' }, h('label', {}, '🔊 הקראה בקול'), toggle(set.tts, v => set.tts = v), h('span', { class: 'muted', style: { fontSize: '15px' } }, voiceNote)),
-    h('div', { class: 'row' }, h('label', {}, '🐢 מהירות הקראה'), seg([[0.7, 'איטי'], [0.85, 'רגיל'], [1, 'מהיר']], set.rate || 0.85, v => set.rate = v),
+    h('div', { class: 'row' }, h('label', {}, '🐢 מהירות הקראה'), seg([[0.75, 'איטי'], [0.9, 'רגיל'], [1.05, 'מהיר']], set.rate || 0.9, v => set.rate = v),
       h('button', { class: 'btn small white say-only', onclick: () => Speech.say('שלום! אני נומי. שמונה ועוד שלוש שווה אחת עשרה.') }, '▶️ בדיקת קול')),
     Speech.supported && !Speech.hasHebrew() ? voiceHelp(true) : null,
     h('div', { class: 'row' }, h('label', {}, '🎵 צלילים'), toggle(set.sound, v => set.sound = v)),

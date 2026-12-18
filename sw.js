@@ -1,5 +1,5 @@
 /* Offline support: cache the app shell, network-first so updates arrive */
-const CACHE = 'numi-math-v4';
+const CACHE = 'numi-math-v5';
 const FILES = ['./', 'index.html', 'css/style.css', 'js/pronounce.js', 'js/core.js', 'js/visuals.js', 'js/lessons.js', 'js/practice.js',
   'js/games.js', 'js/creative.js', 'js/rewards.js', 'js/parents.js', 'js/app.js', 'manifest.webmanifest', 'icons/icon.svg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())); });

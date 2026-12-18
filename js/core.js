@@ -64,7 +64,7 @@ const Store = (() => {
   const KEY = 'numi-math-v1';
   const def = () => ({
     name: '', avatar: '🦄', totalStars: 0, stickers: [], facts: {}, nums: {},
-    settings: { max: 20, ops: ['+', '-'], focus: [], tts: true, sound: true, rate: 0.85 },
+    settings: { max: 20, ops: ['+', '-'], focus: [], tts: true, sound: true, rate: 0.9 },
     streak: { last: '', count: 0 }, lessons: {}, stories: [], ways: {}, drawings: [],
     solved: 0, correct: 0, days: {}, methods: {}
   });
@@ -163,7 +163,7 @@ const Speech = (() => {
     document.dispatchEvent(new Event('voices-ready'));
   }
   if (ok) { pickVoice(); speechSynthesis.addEventListener ? speechSynthesis.addEventListener('voiceschanged', pickVoice) : (speechSynthesis.onvoiceschanged = pickVoice); setTimeout(pickVoice, 1200); }
-  function clean(text) {
+  function clean(text, plainOnly) {
     const out = String(text)
       .replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{21FF}\u{2300}-\u{23FF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}\u{20E3}]/gu, '')
       .replace(/_{2,}/g, ' משהו ')
@@ -175,7 +175,12 @@ const Speech = (() => {
       .replace(/(\d{1,3})/g, (m, n) => numWords(+n))
       .replace(/\s*\+\s*/g, ' וְעוֹד ').replace(/\s+[−]\s+/g, ' פָּחוֹת ')
       .replace(/[—–]/g, ', ').replace(/[״"]/g, '').replace(/\s+/g, ' ').trim();
-    return typeof pronounce === 'function' ? pronounce(out) : out;
+    return plainOnly || typeof pronounce !== 'function' ? out : pronounce(out);
+  }
+  // plain spelling (no niqqud): numbers and math words written the usual way
+  function cleanPlain(text) {
+    return clean(text, true).replace(/[\u0591-\u05C7]/g, '')
+      .replace(/שתים(?! עשרה)/g, 'שתיים').replace(/שוה/g, 'שווה').replace(/ששים/g, 'שישים').replace(/חמשים/g, 'חמישים');
   }
   // Short sentences are read more reliably (Chrome cuts long utterances)
   function chunks(text) {
@@ -189,34 +194,35 @@ const Speech = (() => {
     }
     return out;
   }
+  // Same approach as the first version (which worked on Mac Chrome): one utterance, started directly.
+  // Extra safety: if the vocalized (niqqud) text fails or never starts, read the plain text instead.
+  let current = 0;
+  function speakOnce(text, st, useVoice, id, onFail) {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'he-IL';
+    if (useVoice && voice) { u.voice = voice; u.lang = voice.lang; }
+    u.rate = st.rate || 0.9; u.pitch = 1.1;
+    let started = false, failed = false;
+    const fail = () => { if (failed || started || id !== current) return; failed = true; onFail && onFail(); };
+    u.onstart = () => { started = true; };
+    u.onerror = e => { if (e.error !== 'interrupted' && e.error !== 'canceled') fail(); };
+    speechSynthesis.speak(u);
+    if (onFail) setTimeout(() => { if (!started && id === current) { speechSynthesis.cancel(); fail(); } }, 2500);
+  }
   function say(text) {
     const st = Store.get().settings;
-    if (!ok || !st.tts) return;
+    if (!ok || !st.tts || !text) return;
     try {
       if (!voice) pickVoice();
+      const id = ++current;
       speechSynthesis.cancel();
-      if (speechSynthesis.paused) speechSynthesis.resume();
-      // Speak synchronously: iPad/iPhone only allow speech that starts directly from a tap
-      for (const p of chunks(clean(text))) {
-        const u = new SpeechSynthesisUtterance(p);
-        u.lang = voice ? voice.lang : 'he-IL';   // some phones list no voices but still speak Hebrew by language
-        if (voice) u.voice = voice;
-        u.rate = st.rate || 0.85; u.pitch = 1.05;
-        speechSynthesis.speak(u);
-      }
+      const fancy = clean(text), plain = cleanPlain(text);
+      speakOnce(fancy, st, true, id, () => speakOnce(plain, st, false, id, null));
     } catch (e) { /* ignore */ }
-  }
-  // iOS/Safari: unlock speech on the first tap anywhere
-  if (ok) {
-    const unlock = () => {
-      try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'he-IL'; speechSynthesis.speak(u); } catch (e) { }
-      window.removeEventListener('pointerdown', unlock, true);
-    };
-    window.addEventListener('pointerdown', unlock, true);
   }
   return {
     say, clean,
-    stop() { if (ok) try { speechSynthesis.cancel(); } catch (e) { } },
+    stop() { current++; if (ok) try { speechSynthesis.cancel(); } catch (e) { } },
     hasHebrew: () => !!voice, loaded: () => loaded, voiceName: () => (voice ? voice.name : ''), supported: ok
   };
 })();
