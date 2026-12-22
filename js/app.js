@@ -89,6 +89,12 @@ Screens.home = root => {
     h('span', { style: { fontSize: '34px' } }, '📅'),
     h('div', {}, h('b', {}, 'משימות היום'), h('div', { class: 'muted', style: { fontSize: '15px' } }, claim ? `🎁 יש ${claim} פרסים לאסוף!` : day.bonus ? 'השלמת הכל היום! 🌟' : day.missions.find(x => x.have < x.goal)?.text || '')),
     h('span', { class: 'dots' }, day.missions.map(x => (x.have >= x.goal ? '✅' : '⬜')).join(''))));
+  // test-prep banner (from the class worksheets)
+  const pd = st.prepDate ? Math.ceil((new Date(st.prepDate) - new Date(Store.today())) / 864e5) : null;
+  root.append(h('button', { class: 'daily-banner prep-banner', onclick: () => App.go('prepMenu') },
+    h('span', { style: { fontSize: '34px' } }, '📝'),
+    h('div', {}, h('b', {}, 'הכנה למבדק בחשבון'), h('div', { class: 'muted', style: { fontSize: '15px' } }, pd != null && pd >= 0 ? (pd === 0 ? 'המבדק היום! בהצלחה 🍀' : `עוד ${pd} ימים למבדק`) : 'כל התרגילים מדף התרגול + עוד')),
+    h('span', { class: 'dots' }, `${PREP.filter(s => prepScore(s.id) > 0).length}/${PREP.length}`)));
   const lastTest = st.tests[st.tests.length - 1];
   if (!lastTest || (Date.now() - new Date(lastTest.d).getTime()) > 30 * 864e5)
     root.append(h('button', { class: 'daily-banner test-banner', onclick: () => App.go('placement') },
@@ -120,7 +126,7 @@ window.addEventListener('DOMContentLoaded', () => {
   let picked = false; try { picked = !!sessionStorage.getItem('numi-picked'); } catch (e) { }
   if (Profiles.list().length > 1 && !picked) { try { sessionStorage.setItem('numi-picked', '1'); } catch (e) { } App.go('who'); return; }
   const start = (location.hash || '').slice(1);
-  const allowed = ['lessons', 'practiceMenu', 'games', 'creative', 'stickers', 'balloons', 'frog', 'memory', 'numiWrong', 'ways', 'story', 'draw', 'train', 'sign', 'hiding', 'balance', 'race', 'shop', 'board', 'daily', 'house', 'adventure', 'topics', 'clock', 'money', 'patterns', 'puzzles', 'duel', 'wordProblems', 'garden', 'homeTasks', 'placement'];
+  const allowed = ['lessons', 'practiceMenu', 'games', 'creative', 'stickers', 'balloons', 'frog', 'memory', 'numiWrong', 'ways', 'story', 'draw', 'train', 'sign', 'hiding', 'balance', 'race', 'shop', 'board', 'daily', 'house', 'adventure', 'topics', 'clock', 'money', 'patterns', 'puzzles', 'duel', 'wordProblems', 'garden', 'homeTasks', 'placement', 'prepMenu', 'prepTest'];
   App.go(allowed.includes(start) ? start : 'home');
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('sw.js').catch(() => { });

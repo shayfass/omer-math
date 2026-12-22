@@ -722,3 +722,23 @@ mark.clue.pulse { animation: bump .7s 3; background: #ffc93c; }
 .lock-in p { font-size: 21px; line-height: 1.6; }
 .lock-in details { margin-top: 18px; background: rgba(255,255,255,.1); border-radius: 16px; padding: 10px; }
 .lock-in .eqline { color: #fff; }
+
+/* ---------- test prep ---------- */
+.prep-banner { background: linear-gradient(90deg, #ffe6f1, #f1ecff); box-shadow: 0 6px 0 #ffc2dc; }
+.math-sub { direction: ltr; unicode-bidi: plaintext; }
+.seq span.active-blank { outline: 4px solid var(--purple); background: #fff; }
+.seq span.ok-cell { background: #c8f5df; color: var(--green-d); }
+.big-word { text-align: center; font-size: 38px; font-weight: 800; margin: 10px 0; color: var(--purple-d); }
+.word-choices { direction: rtl; }
+.word-choices .choice { font-size: 24px; font-family: inherit; min-width: 160px; }
+.even-cards { direction: ltr; display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 12px 0; }
+.even-card { border: 4px solid #e6def9; background: #fff; border-radius: 50px; padding: 14px 22px; font-family: var(--num-font); font-weight: 800; font-size: 30px; box-shadow: 0 5px 0 #e6def9; }
+.even-card.on { border-color: var(--pink); background: #ffe6f1; }
+.fam-row { direction: ltr; display: flex; align-items: center; justify-content: center; gap: 8px; margin: 8px auto; padding: 6px; border-radius: 18px; max-width: 380px; }
+.fam-row.fam-ok { background: #dcf7ea; }
+.fam-row.fam-bad { background: #ffe6f1; }
+@media (max-width: 520px) {
+  .seq { gap: 6px; }
+  .seq span { min-width: 50px; font-size: 26px; padding: 8px 4px; }
+  .even-card { font-size: 24px; padding: 10px 16px; }
+}
